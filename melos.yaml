@@ -1,0 +1,55 @@
+name: terminal_hime
+
+packages:
+  - apps/*
+  - packages/*
+
+command:
+  bootstrap:
+    usePubspecOverrides: true
+
+scripts:
+  analyze:
+    run: dart analyze --fatal-infos .
+    exec:
+      concurrency: 5
+
+  format:
+    run: dart format --set-exit-if-changed .
+    exec:
+      concurrency: 5
+
+  format:fix:
+    run: dart format .
+    exec:
+      concurrency: 5
+
+  test:
+    run: flutter test
+    exec:
+      concurrency: 3
+      failFast: true
+    packageFilters:
+      dirExists: test
+
+  generate:
+    run: dart run build_runner build --delete-conflicting-outputs
+    exec:
+      concurrency: 1
+      orderDependents: true
+      failFast: true
+    packageFilters:
+      dependsOn: build_runner
+
+  generate:watch:
+    run: dart run build_runner watch --delete-conflicting-outputs
+    packageFilters:
+      dependsOn: build_runner
+      scope: terminal_hime
+
+  ffigen:
+    run: dart run ffigen
+    exec:
+      concurrency: 1
+    packageFilters:
+      dependsOn: ffigen

@@ -1,0 +1,15 @@
+name: mosh_client
+description: Mosh protocol client FFI bindings.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.2
+
+resolution: workspace
+
+dependencies:
+  ffi: ^2.1.0
+
+dev_dependencies:
+  test: ^1.25.0

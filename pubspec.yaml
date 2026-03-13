@@ -1,0 +1,15 @@
+name: terminal_hime_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.9.2
+
+workspace:
+  - apps/terminal_hime
+  - packages/ghostty
+  - packages/ghostty_platform_interface
+  - packages/ghostty_ios
+  - packages/ghostty_android
+  - packages/terminal_core
+  - packages/connection_manager
+  - packages/mosh_client

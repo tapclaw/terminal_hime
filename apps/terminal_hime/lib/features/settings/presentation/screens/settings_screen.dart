@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../voice_input/providers/whisper_models_provider.dart';
+import '../../providers/settings_provider.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsNotifierProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        children: [
+          // Font Size
+          ListTile(
+            leading: const Icon(Icons.format_size),
+            title: const Text('Font Size'),
+            subtitle: Slider(
+              value: settings.fontSize,
+              min: 10,
+              max: 24,
+              divisions: 28,
+              label: settings.fontSize.toStringAsFixed(1),
+              onChanged: (value) {
+                ref
+                    .read(settingsNotifierProvider.notifier)
+                    .setFontSize(value);
+              },
+            ),
+            trailing: Text(
+              settings.fontSize.toStringAsFixed(0),
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+          const Divider(),
+          // Theme
+          ListTile(
+            leading: const Icon(Icons.palette),
+            title: const Text('Terminal Theme'),
+            subtitle: Text(settings.themeName),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showThemePicker(context, ref, settings.themeName),
+          ),
+          const Divider(),
+          // SSH Keys
+          ListTile(
+            leading: const Icon(Icons.key),
+            title: const Text('SSH Keys'),
+            subtitle: const Text('Manage imported keys'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/keys'),
+          ),
+          const Divider(),
+          // Toolbar Shortcuts
+          ListTile(
+            leading: const Icon(Icons.terminal),
+            title: const Text('Toolbar Shortcuts'),
+            subtitle: const Text('Customize quick commands'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/toolbar-actions'),
+          ),
+          const Divider(),
+          // Voice Input
+          ListTile(
+            leading: const Icon(Icons.mic),
+            title: const Text('Speech Engine'),
+            subtitle: Text(
+              settings.speechEngine == 'whisper'
+                  ? 'Whisper (Local)'
+                  : 'System (Apple Speech)',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showSpeechEnginePicker(context, ref, settings.speechEngine),
+          ),
+          if (settings.speechEngine == 'whisper')
+            ListTile(
+              leading: const SizedBox(width: 24),
+              title: const Text('Manage Whisper Models'),
+              subtitle: Text(
+                'Active: ${ref.watch(activeWhisperModelProvider).valueOrNull ?? 'None'}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/whisper-models'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showSpeechEnginePicker(
+    BuildContext context,
+    WidgetRef ref,
+    String current,
+  ) {
+    const engines = {
+      'system': 'System (Apple Speech)',
+      'whisper': 'Whisper (Local)',
+    };
+    showDialog(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Speech Engine'),
+        children: engines.entries
+            .map(
+              (e) => ListTile(
+                title: Text(e.value),
+                leading: Icon(
+                  e.key == current
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                ),
+                onTap: () {
+                  ref
+                      .read(settingsNotifierProvider.notifier)
+                      .setSpeechEngine(e.key);
+                  Navigator.pop(ctx);
+                },
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  void _showThemePicker(
+    BuildContext context,
+    WidgetRef ref,
+    String current,
+  ) {
+    const themes = ['Tokyo Night', 'Solarized Dark'];
+    showDialog(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Terminal Theme'),
+        children: themes
+            .map(
+              (name) => ListTile(
+                title: Text(name),
+                leading: Icon(
+                  name == current
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                ),
+                onTap: () {
+                  ref
+                      .read(settingsNotifierProvider.notifier)
+                      .setThemeName(name);
+                  Navigator.pop(ctx);
+                },
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+}

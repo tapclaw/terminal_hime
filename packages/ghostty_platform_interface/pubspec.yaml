@@ -1,0 +1,15 @@
+name: ghostty_platform_interface
+description: A common platform interface for the Ghostty terminal plugin.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.2
+
+resolution: workspace
+
+dependencies:
+  plugin_platform_interface: ^2.1.8
+
+dev_dependencies:
+  test: ^1.25.0

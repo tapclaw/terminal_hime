@@ -1,0 +1,11 @@
+name: GhosttyBindings
+description: FFI bindings for libghostty C API
+output: lib/src/ghostty_ffi_bindings.dart
+headers:
+  entry-points:
+    - ../../native/ghostty/include/ghostty.h
+  include-directives:
+    - '**ghostty.h'
+preamble: |
+  // AUTO GENERATED - DO NOT EDIT
+  // ignore_for_file: type=lint

@@ -1,0 +1,24 @@
+name: ghostty
+description: Terminal emulation powered by Ghostty's libghostty-vt.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.2
+  flutter: ">=3.27.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  ghostty_platform_interface:
+    path: ../ghostty_platform_interface
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        default_package: ghostty_ios
+      android:
+        default_package: ghostty_android
