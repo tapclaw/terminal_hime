@@ -47,6 +47,9 @@ dependencies:
   whisper_ggml: ^1.7.0
   record: ^6.2.0
 
+  # Subscription / In-App Purchases
+  purchases_flutter: ^9.0.0
+
   # URL handling
   url_launcher: ^6.3.0
 
