@@ -25,7 +25,9 @@ class ConnectionsListScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
         ],
       ),
@@ -54,7 +56,12 @@ class ConnectionsListScreen extends ConsumerWidget {
                           final sessionId = ref
                               .read(activeSessionsProvider.notifier)
                               .openSession(conn.id, conn.label);
-                          Navigator.of(context).push(CardExpansionRoute(sourceRect: sourceRect, child: TerminalScreen(sessionId: sessionId)));
+                          Navigator.of(context).push(
+                            CardExpansionRoute(
+                              sourceRect: sourceRect,
+                              child: TerminalScreen(sessionId: sessionId),
+                            ),
+                          );
                         },
                         onEdit: () => _showForm(context, ref, existing: conn),
                         onDelete: () => _confirmDelete(context, ref, conn),
@@ -103,9 +110,9 @@ class ConnectionsListScreen extends ConsumerWidget {
         passphrase: result.passphrase,
       );
       if (error != null && context.mounted) {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
       }
     }
   }

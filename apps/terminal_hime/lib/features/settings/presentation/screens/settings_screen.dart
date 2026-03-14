@@ -90,7 +90,9 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('SSH Keys'),
             subtitle: const Text('Manage imported keys'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SshKeysScreen())),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const SshKeysScreen())),
           ),
           const Divider(),
           // Toolbar Shortcuts
@@ -99,7 +101,9 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Toolbar Shortcuts'),
             subtitle: const Text('Customize quick commands'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ToolbarActionsScreen())),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ToolbarActionsScreen()),
+            ),
           ),
           const Divider(),
           // Voice Input
@@ -123,7 +127,9 @@ class SettingsScreen extends ConsumerWidget {
                 'Active: ${ref.watch(activeWhisperModelProvider).valueOrNull ?? 'None'}',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WhisperModelsScreen())),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WhisperModelsScreen()),
+              ),
             ),
         ],
       ),
@@ -143,7 +149,9 @@ class SettingsScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Add this to your Claude Code stop hook on your server:'),
+              const Text(
+                'Add this to your Claude Code stop hook on your server:',
+              ),
               const SizedBox(height: 12),
               SelectableText(
                 hookCommand,

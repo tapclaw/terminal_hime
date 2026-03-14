@@ -108,9 +108,7 @@ class _TmuxSessionPickerSheetState extends State<_TmuxSessionPickerSheet> {
         else if (_sessions != null && _sessions!.isEmpty)
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text(
-              'No tmux sessions found. A new one will be created.',
-            ),
+            child: Text('No tmux sessions found. A new one will be created.'),
           )
         else if (_sessions != null)
           ...ListTile.divideTiles(

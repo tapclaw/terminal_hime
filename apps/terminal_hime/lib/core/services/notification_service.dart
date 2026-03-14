@@ -14,7 +14,9 @@ class NotificationService {
   Future<void> init() async {
     if (_initialized) return;
 
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -22,10 +24,7 @@ class NotificationService {
     );
 
     await _plugin.initialize(
-      const InitializationSettings(
-        android: androidSettings,
-        iOS: iosSettings,
-      ),
+      const InitializationSettings(android: androidSettings, iOS: iosSettings),
       onDidReceiveNotificationResponse: _onTap,
     );
 
@@ -65,8 +64,8 @@ class NotificationService {
     final nav = navigatorKey.currentState;
     if (nav == null) return;
 
-    nav.push(MaterialPageRoute(
-      builder: (_) => TerminalScreen(sessionId: sessionId),
-    ));
+    nav.push(
+      MaterialPageRoute(builder: (_) => TerminalScreen(sessionId: sessionId)),
+    );
   }
 }

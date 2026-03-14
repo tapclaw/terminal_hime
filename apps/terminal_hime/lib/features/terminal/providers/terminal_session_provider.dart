@@ -85,10 +85,9 @@ class TerminalSession extends _$TerminalSession {
         privateKeyPemResolver: keysRepo.getPrivateKeyPem,
       );
       _tmuxEnabled = saved.tmuxEnabled;
-      _tmuxSessionName =
-          saved.tmuxSessionName.isNotEmpty
-              ? saved.tmuxSessionName
-              : 'terminal_hime';
+      _tmuxSessionName = saved.tmuxSessionName.isNotEmpty
+          ? saved.tmuxSessionName
+          : 'terminal_hime';
 
       // 3. Create terminal emulator (only on first connect)
       final terminalNotifier = ref.read(

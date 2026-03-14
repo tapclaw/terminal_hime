@@ -368,7 +368,8 @@ void main() {
       emulator.terminalEvents(handle).listen(events.add);
 
       final longSummary = 'x' * 300;
-      final osc = '\x1b]9998;{"event":"task-done","summary":"$longSummary"}\x07';
+      final osc =
+          '\x1b]9998;{"event":"task-done","summary":"$longSummary"}\x07';
       emulator.writeToTerminal(handle, Uint8List.fromList(osc.codeUnits));
 
       await Future<void>.delayed(Duration.zero);
@@ -388,10 +389,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       // No TerminalNotificationEvent should be emitted (parser resets on overflow;
       // the trailing BEL may fire as a TerminalBellEvent in ground state — that's OK)
-      expect(
-        events.whereType<TerminalNotificationEvent>(),
-        isEmpty,
-      );
+      expect(events.whereType<TerminalNotificationEvent>(), isEmpty);
     });
   });
 }

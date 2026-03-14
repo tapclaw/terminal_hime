@@ -59,9 +59,9 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
   Future<void> _openVoiceInput() async {
     final isPremium = ref.read(isPremiumProvider);
     if (!isPremium) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
       return;
     }
     final text = await showVoiceInputSheet(context);

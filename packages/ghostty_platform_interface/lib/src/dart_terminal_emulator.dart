@@ -482,12 +482,14 @@ class _TerminalInstance {
           try {
             final json = jsonDecode(param) as Map<String, dynamic>;
             final summary = json['summary'] as String?;
-            _eventController.add(TerminalNotificationEvent(
-              eventType: json['event'] as String? ?? 'unknown',
-              summary: summary != null && summary.length > 200
-                  ? summary.substring(0, 200)
-                  : summary,
-            ));
+            _eventController.add(
+              TerminalNotificationEvent(
+                eventType: json['event'] as String? ?? 'unknown',
+                summary: summary != null && summary.length > 200
+                    ? summary.substring(0, 200)
+                    : summary,
+              ),
+            );
           } catch (_) {
             // Malformed JSON — silently ignore
           }

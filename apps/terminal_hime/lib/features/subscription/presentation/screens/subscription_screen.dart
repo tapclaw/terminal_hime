@@ -45,9 +45,18 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _FeatureItem(icon: Icons.link_off, text: 'Unlimited connections'),
-                _FeatureItem(icon: Icons.mic, text: 'Voice input (Whisper & System)'),
-                _FeatureItem(icon: Icons.notifications_active, text: 'Claude Code notifications'),
+                _FeatureItem(
+                  icon: Icons.link_off,
+                  text: 'Unlimited connections',
+                ),
+                _FeatureItem(
+                  icon: Icons.mic,
+                  text: 'Voice input (Whisper & System)',
+                ),
+                _FeatureItem(
+                  icon: Icons.notifications_active,
+                  text: 'Claude Code notifications',
+                ),
                 _FeatureItem(icon: Icons.wifi_tethering, text: 'Mosh protocol'),
                 _FeatureItem(icon: Icons.terminal, text: 'Tmux integration'),
                 const SizedBox(height: 24),
@@ -73,9 +82,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 const SizedBox(height: 16),
 
                 TextButton(
-                  onPressed: () => ref
-                      .read(subscriptionNotifierProvider.notifier)
-                      .restore(),
+                  onPressed: () =>
+                      ref.read(subscriptionNotifierProvider.notifier).restore(),
                   child: const Text('Restore Purchases'),
                 ),
 
@@ -129,13 +137,12 @@ class _PackageCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         title: Text(product.title),
-        subtitle: Text(hasIntroOffer
-            ? '${product.priceString} after 7-day free trial'
-            : product.description),
-        trailing: FilledButton(
-          onPressed: onTap,
-          child: Text(buttonLabel),
+        subtitle: Text(
+          hasIntroOffer
+              ? '${product.priceString} after 7-day free trial'
+              : product.description,
         ),
+        trailing: FilledButton(onPressed: onTap, child: Text(buttonLabel)),
       ),
     );
   }

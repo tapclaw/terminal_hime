@@ -49,7 +49,12 @@ class ActiveSessionsList extends ConsumerWidget {
                   sessionInfo: session,
                   theme: theme,
                   fontSize: settings.fontSize,
-                  onTap: (sourceRect) => Navigator.of(context).push(CardExpansionRoute(sourceRect: sourceRect, child: TerminalScreen(sessionId: session.sessionId))),
+                  onTap: (sourceRect) => Navigator.of(context).push(
+                    CardExpansionRoute(
+                      sourceRect: sourceRect,
+                      child: TerminalScreen(sessionId: session.sessionId),
+                    ),
+                  ),
                   onClose: () {
                     ref
                         .read(activeSessionsProvider.notifier)

@@ -25,10 +25,7 @@ class TerminalResizeRequestEvent extends TerminalEvent {
 }
 
 class TerminalNotificationEvent extends TerminalEvent {
-  const TerminalNotificationEvent({
-    required this.eventType,
-    this.summary,
-  });
+  const TerminalNotificationEvent({required this.eventType, this.summary});
   final String eventType;
   final String? summary;
 }

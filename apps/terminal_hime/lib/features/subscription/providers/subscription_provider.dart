@@ -37,10 +37,7 @@ class SubscriptionNotifier extends _$SubscriptionNotifier {
       final customerInfo = await Purchases.getCustomerInfo();
       _updateFromCustomerInfo(customerInfo);
     } catch (e) {
-      state = SubscriptionState(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = SubscriptionState(isLoading: false, errorMessage: e.toString());
     }
   }
 
@@ -66,9 +63,7 @@ class SubscriptionNotifier extends _$SubscriptionNotifier {
     try {
       final offerings = await Purchases.getOfferings();
       final packages = offerings.current?.availablePackages ?? [];
-      return packages.any(
-        (p) => p.storeProduct.introductoryPrice != null,
-      );
+      return packages.any((p) => p.storeProduct.introductoryPrice != null);
     } catch (_) {
       return false;
     }
@@ -84,16 +79,10 @@ class SubscriptionNotifier extends _$SubscriptionNotifier {
       if (errorCode == PurchasesErrorCode.purchaseCancelledError) {
         state = state.copyWith(isLoading: false);
       } else {
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage: e.toString(),
-        );
+        state = state.copyWith(isLoading: false, errorMessage: e.toString());
       }
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
 
