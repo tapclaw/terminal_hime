@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../subscription/presentation/screens/subscription_screen.dart';
+import '../../../subscription/providers/subscription_provider.dart';
 import '../../../voice_input/presentation/widgets/voice_input_sheet.dart';
 import '../../providers/toolbar_actions_provider.dart';
 
@@ -55,6 +57,13 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
   }
 
   Future<void> _openVoiceInput() async {
+    final isPremium = ref.read(isPremiumProvider);
+    if (!isPremium) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+      );
+      return;
+    }
     final text = await showVoiceInputSheet(context);
     if (text != null && text.isNotEmpty) {
       widget.onSendInput(text);
