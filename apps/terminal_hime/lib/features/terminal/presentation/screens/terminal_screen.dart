@@ -8,6 +8,7 @@ import '../../models/terminal_session_state.dart';
 import '../../providers/active_sessions_provider.dart';
 import '../../providers/terminal_provider.dart';
 import '../../providers/terminal_session_provider.dart';
+import '../../providers/visible_session_provider.dart';
 import '../widgets/terminal_toolbar.dart';
 import '../widgets/terminal_view.dart';
 
@@ -33,6 +34,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ref.read(visibleSessionIdProvider.notifier).set(widget.sessionId);
     _snapBackController =
         AnimationController(
           vsync: this,
@@ -48,6 +50,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _snapBackController.dispose();
+    ref.read(visibleSessionIdProvider.notifier).set(null);
     super.dispose();
   }
 

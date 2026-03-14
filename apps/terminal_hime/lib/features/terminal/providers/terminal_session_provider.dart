@@ -3,16 +3,20 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart' hide ConnectionState;
 import 'package:connection_manager/connection_manager.dart';
 import 'package:ghostty_platform_interface/ghostty_platform_interface.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/services/notification_service.dart';
 import '../../../features/connections/providers/connections_provider.dart';
 import '../../../features/keys/providers/keys_provider.dart';
 import '../../../features/settings/providers/settings_provider.dart';
+import '../../subscription/providers/subscription_provider.dart';
 import '../models/terminal_session_state.dart';
 import 'active_sessions_provider.dart';
 import 'terminal_provider.dart';
+import 'visible_session_provider.dart';
 
 part 'terminal_session_provider.g.dart';
 
@@ -89,13 +93,38 @@ class TerminalSession extends _$TerminalSession {
         );
         _terminalCreated = true;
 
-        // Listen for terminal events (title changes, etc.)
+        // Listen for terminal events (title changes, notifications, etc.)
         _eventSubscription = terminal.events.listen((event) {
           switch (event) {
             case TerminalTitleChangeEvent(:final title):
               state = state.copyWith(title: title);
             case TerminalBellEvent():
               break;
+            case TerminalNotificationEvent(:final eventType, :final summary):
+              if (eventType == 'task-done') {
+                final isPremium = ref.read(isPremiumProvider);
+                if (isPremium) {
+                  // Foreground suppression: don't notify if this session is visible
+                  final visibleSessionId = ref.read(visibleSessionIdProvider);
+                  final appState = WidgetsBinding.instance.lifecycleState;
+                  final isForegroundAndVisible =
+                      appState == AppLifecycleState.resumed &&
+                      visibleSessionId == _sessionId;
+                  if (isForegroundAndVisible) break;
+
+                  final sessions = ref.read(activeSessionsProvider);
+                  final sessionInfo = sessions
+                      .where((s) => s.sessionId == _sessionId)
+                      .firstOrNull;
+                  final title = sessionInfo?.label ?? 'Terminal';
+
+                  NotificationService.instance.show(
+                    title: title,
+                    body: summary ?? 'Claude Code task completed',
+                    payload: _sessionId,
+                  );
+                }
+              }
             default:
               break;
           }
