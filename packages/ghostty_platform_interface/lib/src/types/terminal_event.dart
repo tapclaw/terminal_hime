@@ -23,3 +23,12 @@ class TerminalResizeRequestEvent extends TerminalEvent {
   final int rows;
   final int cols;
 }
+
+class TerminalNotificationEvent extends TerminalEvent {
+  const TerminalNotificationEvent({
+    required this.eventType,
+    this.summary,
+  });
+  final String eventType;
+  final String? summary;
+}
