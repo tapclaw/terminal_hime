@@ -1230,7 +1230,7 @@ dart analyze
 - [ ] **Step 4: Commit**
 
 ```bash
-git add apps/terminal_hime/lib/features/terminal/providers/terminal_session_provider.dart apps/terminal_hime/lib/main.dart
+git add apps/terminal_hime/lib/features/terminal/providers/ apps/terminal_hime/lib/features/terminal/presentation/screens/terminal_screen.dart apps/terminal_hime/lib/main.dart
 git commit -m "feat: dispatch local notifications on Claude Code task completion"
 ```
 
