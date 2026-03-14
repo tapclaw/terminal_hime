@@ -336,4 +336,62 @@ void main() {
       expect(getState().cursorVisible, true);
     });
   });
+
+  group('OSC 9998 notification', () {
+    test('parses valid task-done event', () async {
+      final events = <TerminalEvent>[];
+      emulator.terminalEvents(handle).listen(events.add);
+
+      final osc = '\x1b]9998;{"event":"task-done","summary":"test"}\x07';
+      emulator.writeToTerminal(handle, Uint8List.fromList(osc.codeUnits));
+
+      await Future<void>.delayed(Duration.zero);
+      expect(events, hasLength(1));
+      final e = events.first as TerminalNotificationEvent;
+      expect(e.eventType, 'task-done');
+      expect(e.summary, 'test');
+    });
+
+    test('ignores malformed JSON without crashing', () async {
+      final events = <TerminalEvent>[];
+      emulator.terminalEvents(handle).listen(events.add);
+
+      final osc = '\x1b]9998;not-json\x07';
+      emulator.writeToTerminal(handle, Uint8List.fromList(osc.codeUnits));
+
+      await Future<void>.delayed(Duration.zero);
+      expect(events, isEmpty);
+    });
+
+    test('truncates summary to 200 chars', () async {
+      final events = <TerminalEvent>[];
+      emulator.terminalEvents(handle).listen(events.add);
+
+      final longSummary = 'x' * 300;
+      final osc = '\x1b]9998;{"event":"task-done","summary":"$longSummary"}\x07';
+      emulator.writeToTerminal(handle, Uint8List.fromList(osc.codeUnits));
+
+      await Future<void>.delayed(Duration.zero);
+      expect(events, hasLength(1));
+      final e = events.first as TerminalNotificationEvent;
+      expect(e.summary!.length, 200);
+    });
+
+    test('rejects oversized OSC string (>4096 bytes)', () async {
+      final events = <TerminalEvent>[];
+      emulator.terminalEvents(handle).listen(events.add);
+
+      final bigPayload = 'a' * 5000;
+      final osc = '\x1b]9998;$bigPayload\x07';
+      emulator.writeToTerminal(handle, Uint8List.fromList(osc.codeUnits));
+
+      await Future<void>.delayed(Duration.zero);
+      // No TerminalNotificationEvent should be emitted (parser resets on overflow;
+      // the trailing BEL may fire as a TerminalBellEvent in ground state — that's OK)
+      expect(
+        events.whereType<TerminalNotificationEvent>(),
+        isEmpty,
+      );
+    });
+  });
 }

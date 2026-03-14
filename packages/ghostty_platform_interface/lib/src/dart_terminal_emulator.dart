@@ -478,12 +478,31 @@ class _TerminalInstance {
         if (cmd == '0' || cmd == '2') {
           _eventController.add(TerminalTitleChangeEvent(param));
         }
+        if (cmd == '9998') {
+          try {
+            final json = jsonDecode(param) as Map<String, dynamic>;
+            final summary = json['summary'] as String?;
+            _eventController.add(TerminalNotificationEvent(
+              eventType: json['event'] as String? ?? 'unknown',
+              summary: summary != null && summary.length > 200
+                  ? summary.substring(0, 200)
+                  : summary,
+            ));
+          } catch (_) {
+            // Malformed JSON — silently ignore
+          }
+        }
       }
       _state = cp == 0x1B ? _ParserState.escape : _ParserState.ground;
       return;
     }
     if (cp == 0x9C) {
       // ST (String Terminator)
+      _state = _ParserState.ground;
+      return;
+    }
+    if (_oscString.length > 4096) {
+      _oscString.clear();
       _state = _ParserState.ground;
       return;
     }
