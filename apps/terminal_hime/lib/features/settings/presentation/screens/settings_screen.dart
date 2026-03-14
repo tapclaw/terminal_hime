@@ -35,6 +35,26 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const Divider(),
+          ListTile(
+            leading: const Icon(Icons.notifications_active),
+            title: const Text('Claude Code Notifications'),
+            subtitle: Text(
+              ref.watch(isPremiumProvider)
+                  ? 'Get notified when tasks finish'
+                  : 'Premium feature',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              if (!ref.read(isPremiumProvider)) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+                );
+                return;
+              }
+              _showNotificationSetup(context);
+            },
+          ),
+          const Divider(),
           // Font Size
           ListTile(
             leading: const Icon(Icons.format_size),
@@ -105,6 +125,44 @@ class SettingsScreen extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WhisperModelsScreen())),
             ),
+        ],
+      ),
+    );
+  }
+
+  void _showNotificationSetup(BuildContext context) {
+    const hookCommand =
+        r'''echo -ne "\033]9998;$(jq -cn --arg s "$(echo "$CLAUDE_SUMMARY" | head -c 200)" '{"event":"task-done","summary":$s}')\007"''';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Setup Guide'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Add this to your Claude Code stop hook on your server:'),
+              const SizedBox(height: 12),
+              SelectableText(
+                hookCommand,
+                style: const TextStyle(fontFamily: 'Menlo', fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Note: notifications work while the app is in the foreground. '
+                'Long-running tasks may not trigger if the app is backgrounded.',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Done'),
+          ),
         ],
       ),
     );
