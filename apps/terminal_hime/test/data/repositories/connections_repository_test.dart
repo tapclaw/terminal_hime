@@ -20,12 +20,18 @@ void main() {
     repo = ConnectionsRepository(db: db, secureStorage: secureStorage);
 
     // Default mock responses
-    when(() => secureStorage.write(key: any(named: 'key'), value: any(named: 'value')))
-        .thenAnswer((_) async {});
-    when(() => secureStorage.read(key: any(named: 'key')))
-        .thenAnswer((_) async => null);
-    when(() => secureStorage.delete(key: any(named: 'key')))
-        .thenAnswer((_) async {});
+    when(
+      () => secureStorage.write(
+        key: any(named: 'key'),
+        value: any(named: 'value'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
+      () => secureStorage.read(key: any(named: 'key')),
+    ).thenAnswer((_) async => null);
+    when(
+      () => secureStorage.delete(key: any(named: 'key')),
+    ).thenAnswer((_) async {});
   });
 
   tearDown(() async {
@@ -93,8 +99,9 @@ void main() {
 
   group('credentials', () {
     test('savePassword and getPassword', () async {
-      when(() => secureStorage.read(key: 'conn_password_test-1'))
-          .thenAnswer((_) async => 'secret123');
+      when(
+        () => secureStorage.read(key: 'conn_password_test-1'),
+      ).thenAnswer((_) async => 'secret123');
 
       await repo.savePassword('test-1', 'secret123');
       final pw = await repo.getPassword('test-1');
@@ -102,8 +109,9 @@ void main() {
     });
 
     test('savePassphrase and getPassphrase', () async {
-      when(() => secureStorage.read(key: 'conn_passphrase_test-1'))
-          .thenAnswer((_) async => 'mypassphrase');
+      when(
+        () => secureStorage.read(key: 'conn_passphrase_test-1'),
+      ).thenAnswer((_) async => 'mypassphrase');
 
       await repo.savePassphrase('test-1', 'mypassphrase');
       final pp = await repo.getPassphrase('test-1');
@@ -113,8 +121,12 @@ void main() {
     test('deleteCredentials removes all secrets', () async {
       await repo.deleteCredentials('test-1');
       verify(() => secureStorage.delete(key: 'conn_password_test-1')).called(1);
-      verify(() => secureStorage.delete(key: 'conn_privatekey_test-1')).called(1);
-      verify(() => secureStorage.delete(key: 'conn_passphrase_test-1')).called(1);
+      verify(
+        () => secureStorage.delete(key: 'conn_privatekey_test-1'),
+      ).called(1);
+      verify(
+        () => secureStorage.delete(key: 'conn_passphrase_test-1'),
+      ).called(1);
     });
   });
 
@@ -123,8 +135,9 @@ void main() {
       final conn = makeConnection();
       await repo.insert(conn);
 
-      when(() => secureStorage.read(key: 'conn_password_test-1'))
-          .thenAnswer((_) async => 'pw123');
+      when(
+        () => secureStorage.read(key: 'conn_password_test-1'),
+      ).thenAnswer((_) async => 'pw123');
 
       final config = await repo.toConnectionConfig(conn);
       expect(config.host, '192.168.1.1');
@@ -141,8 +154,9 @@ void main() {
       );
       await repo.insert(conn);
 
-      when(() => secureStorage.read(key: 'conn_passphrase_test-1'))
-          .thenAnswer((_) async => 'keypass');
+      when(
+        () => secureStorage.read(key: 'conn_passphrase_test-1'),
+      ).thenAnswer((_) async => 'keypass');
 
       final config = await repo.toConnectionConfig(
         conn,

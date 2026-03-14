@@ -18,12 +18,18 @@ void main() {
     secureStorage = MockSecureStorage();
     repo = KeysRepository(db: db, secureStorage: secureStorage);
 
-    when(() => secureStorage.write(key: any(named: 'key'), value: any(named: 'value')))
-        .thenAnswer((_) async {});
-    when(() => secureStorage.read(key: any(named: 'key')))
-        .thenAnswer((_) async => null);
-    when(() => secureStorage.delete(key: any(named: 'key')))
-        .thenAnswer((_) async {});
+    when(
+      () => secureStorage.write(
+        key: any(named: 'key'),
+        value: any(named: 'value'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
+      () => secureStorage.read(key: any(named: 'key')),
+    ).thenAnswer((_) async => null);
+    when(
+      () => secureStorage.delete(key: any(named: 'key')),
+    ).thenAnswer((_) async {});
   });
 
   tearDown(() async {
@@ -73,17 +79,20 @@ void main() {
 
     test('insert stores PEM in secure storage', () async {
       await repo.insert(makeKey(), '-----BEGIN KEY-----');
-      verify(() => secureStorage.write(
-            key: 'sshkey_private_key-1',
-            value: '-----BEGIN KEY-----',
-          )).called(1);
+      verify(
+        () => secureStorage.write(
+          key: 'sshkey_private_key-1',
+          value: '-----BEGIN KEY-----',
+        ),
+      ).called(1);
     });
   });
 
   group('PEM retrieval', () {
     test('getPrivateKeyPem reads from secure storage', () async {
-      when(() => secureStorage.read(key: 'sshkey_private_key-1'))
-          .thenAnswer((_) async => '-----BEGIN KEY-----');
+      when(
+        () => secureStorage.read(key: 'sshkey_private_key-1'),
+      ).thenAnswer((_) async => '-----BEGIN KEY-----');
 
       final pem = await repo.getPrivateKeyPem('key-1');
       expect(pem, '-----BEGIN KEY-----');
@@ -98,17 +107,15 @@ void main() {
   group('multiple keys', () {
     test('getAll returns keys ordered by createdAt desc', () async {
       await repo.insert(
-        makeKey(id: 'key-1').copyWith(
-          label: 'Older',
-          createdAt: DateTime(2024, 1, 1),
-        ),
+        makeKey(
+          id: 'key-1',
+        ).copyWith(label: 'Older', createdAt: DateTime(2024, 1, 1)),
         'pem1',
       );
       await repo.insert(
-        makeKey(id: 'key-2').copyWith(
-          label: 'Newer',
-          createdAt: DateTime(2024, 6, 1),
-        ),
+        makeKey(
+          id: 'key-2',
+        ).copyWith(label: 'Newer', createdAt: DateTime(2024, 6, 1)),
         'pem2',
       );
       final all = await repo.getAll();
