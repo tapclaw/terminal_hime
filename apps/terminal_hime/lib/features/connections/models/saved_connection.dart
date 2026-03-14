@@ -17,6 +17,8 @@ abstract class SavedConnection with _$SavedConnection {
     String? privateKeyId,
     DateTime? lastConnected,
     DateTime? createdAt,
+    @Default(false) bool tmuxEnabled,
+    @Default('terminal_hime') String tmuxSessionName,
   }) = _SavedConnection;
 
   factory SavedConnection.fromJson(Map<String, dynamic> json) =>

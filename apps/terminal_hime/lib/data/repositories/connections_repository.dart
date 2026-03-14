@@ -143,6 +143,8 @@ class ConnectionsRepository {
       privateKeyId: row.privateKeyId,
       lastConnected: row.lastConnected,
       createdAt: row.createdAt,
+      tmuxEnabled: row.tmuxEnabled,
+      tmuxSessionName: row.tmuxSessionName,
     );
   }
 
@@ -158,6 +160,8 @@ class ConnectionsRepository {
       privateKeyId: Value(model.privateKeyId),
       lastConnected: Value(model.lastConnected),
       createdAt: Value(model.createdAt ?? DateTime.now()),
+      tmuxEnabled: Value(model.tmuxEnabled),
+      tmuxSessionName: Value(model.tmuxSessionName),
     );
   }
 }

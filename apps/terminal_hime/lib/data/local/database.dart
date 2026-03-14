@@ -18,6 +18,9 @@ class Connections extends Table {
   TextColumn get privateKeyId => text().nullable()();
   DateTimeColumn get lastConnected => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  BoolColumn get tmuxEnabled => boolean().withDefault(const Constant(false))();
+  TextColumn get tmuxSessionName =>
+      text().withDefault(const Constant('terminal_hime'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -43,7 +46,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +54,10 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(sshKeys);
+      }
+      if (from < 3) {
+        await m.addColumn(connections, connections.tmuxEnabled);
+        await m.addColumn(connections, connections.tmuxSessionName);
       }
     },
   );
