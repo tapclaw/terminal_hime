@@ -11,12 +11,14 @@ void main() {
 
   setUp(() {
     emulator = DartTerminalEmulator();
-    handle = emulator.createTerminal(const GhosttyTerminalConfig(
-      rows: 24,
-      cols: 80,
-      defaultFg: 0xFFFFFFFF,
-      defaultBg: 0xFF000000,
-    ));
+    handle = emulator.createTerminal(
+      const GhosttyTerminalConfig(
+        rows: 24,
+        cols: 80,
+        defaultFg: 0xFFFFFFFF,
+        defaultBg: 0xFF000000,
+      ),
+    );
   });
 
   tearDown(() {
@@ -204,7 +206,9 @@ void main() {
       // Fill first 24 rows then add one more line
       for (var i = 0; i < 25; i++) {
         emulator.writeToTerminal(
-            handle, encode('Line${i.toString().padLeft(2, '0')}\r\n'));
+          handle,
+          encode('Line${i.toString().padLeft(2, '0')}\r\n'),
+        );
       }
       // The first line should now be in scrollback
       expect(emulator.getScrollbackLength(handle), greaterThan(0));
@@ -229,14 +233,15 @@ void main() {
       // Write enough lines to fill the screen and push some into scrollback
       for (var i = 0; i < 30; i++) {
         emulator.writeToTerminal(
-            handle, encode('Line${i.toString().padLeft(2, '0')}\r\n'));
+          handle,
+          encode('Line${i.toString().padLeft(2, '0')}\r\n'),
+        );
       }
       final sbLen = emulator.getScrollbackLength(handle);
       expect(sbLen, greaterThan(0));
 
       // Get scrollback view
-      final sbState =
-          emulator.getScreenStateWithScrollback(handle, sbLen);
+      final sbState = emulator.getScreenStateWithScrollback(handle, sbLen);
       // First row should be from scrollback (first line ever written)
       expect(rowText(sbState, 0), startsWith('Line'));
       // Cursor should be hidden when scrolled
@@ -302,13 +307,11 @@ void main() {
     test('title change event from OSC', () async {
       final events = <TerminalEvent>[];
       emulator.terminalEvents(handle).listen(events.add);
-      emulator.writeToTerminal(
-          handle, encode('\x1B]0;My Terminal\x07'));
+      emulator.writeToTerminal(handle, encode('\x1B]0;My Terminal\x07'));
       await Future.delayed(Duration.zero);
       expect(events, hasLength(1));
       expect(events.first, isA<TerminalTitleChangeEvent>());
-      expect(
-          (events.first as TerminalTitleChangeEvent).title, 'My Terminal');
+      expect((events.first as TerminalTitleChangeEvent).title, 'My Terminal');
     });
 
     test('bell event', () async {

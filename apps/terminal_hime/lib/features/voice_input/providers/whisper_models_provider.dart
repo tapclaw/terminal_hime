@@ -59,10 +59,13 @@ class WhisperModels extends _$WhisperModels {
   /// 这样 transcribe() 能直接找到模型文件。
   Future<void> downloadModel(String name) async {
     debugPrint('[Whisper] downloadModel("$name") called');
-    _updateModel(name, (m) => m.copyWith(
-      state: ModelDownloadState.downloading,
-      downloadProgress: 0.0,
-    ));
+    _updateModel(
+      name,
+      (m) => m.copyWith(
+        state: ModelDownloadState.downloading,
+        downloadProgress: 0.0,
+      ),
+    );
 
     try {
       final dir = await WhisperController.getModelDir();
@@ -95,9 +98,7 @@ class WhisperModels extends _$WhisperModels {
         receivedBytes += chunk.length;
         if (totalBytes > 0) {
           final progress = receivedBytes / totalBytes;
-          _updateModel(name, (m) => m.copyWith(
-            downloadProgress: progress,
-          ));
+          _updateModel(name, (m) => m.copyWith(downloadProgress: progress));
           // 每 10% 打一次 log
           if ((receivedBytes * 10 ~/ totalBytes) !=
               ((receivedBytes - chunk.length) * 10 ~/ totalBytes)) {
@@ -119,11 +120,14 @@ class WhisperModels extends _$WhisperModels {
         throw Exception('Downloaded file is too small ($size bytes)');
       }
 
-      _updateModel(name, (m) => m.copyWith(
-        state: ModelDownloadState.downloaded,
-        downloadProgress: 1.0,
-        localPath: path,
-      ));
+      _updateModel(
+        name,
+        (m) => m.copyWith(
+          state: ModelDownloadState.downloaded,
+          downloadProgress: 1.0,
+          localPath: path,
+        ),
+      );
       debugPrint('[Whisper] ✓ Model "$name" ready at $path');
 
       // Auto-select if none selected
@@ -144,10 +148,11 @@ class WhisperModels extends _$WhisperModels {
         debugPrint('[Whisper] Cleaned up partial file');
       } catch (_) {}
 
-      _updateModel(name, (m) => m.copyWith(
-        state: ModelDownloadState.error,
-        downloadProgress: 0.0,
-      ));
+      _updateModel(
+        name,
+        (m) =>
+            m.copyWith(state: ModelDownloadState.error, downloadProgress: 0.0),
+      );
     }
   }
 
@@ -161,11 +166,14 @@ class WhisperModels extends _$WhisperModels {
       debugPrint('[Whisper] Deleted: $path');
     }
 
-    _updateModel(name, (m) => m.copyWith(
-      state: ModelDownloadState.notDownloaded,
-      downloadProgress: 0.0,
-      localPath: null,
-    ));
+    _updateModel(
+      name,
+      (m) => m.copyWith(
+        state: ModelDownloadState.notDownloaded,
+        downloadProgress: 0.0,
+        localPath: null,
+      ),
+    );
 
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getString(_kActiveModel) == name) {

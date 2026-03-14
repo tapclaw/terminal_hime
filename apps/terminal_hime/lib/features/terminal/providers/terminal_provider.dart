@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:ghostty/ghostty.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -32,6 +34,11 @@ class TerminalNotifier extends _$TerminalNotifier {
       ),
     );
     return _terminal!;
+  }
+
+  void writeAndUpdate(Uint8List data) {
+    _terminal?.write(data);
+    updateScreenState();
   }
 
   void updateScreenState() {

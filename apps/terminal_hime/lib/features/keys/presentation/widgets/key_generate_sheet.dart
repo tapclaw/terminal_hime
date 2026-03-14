@@ -74,7 +74,9 @@ class _KeyGenerateSheetState extends ConsumerState<KeyGenerateSheet> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: SelectableText(
@@ -130,9 +132,9 @@ class _KeyGenerateSheetState extends ConsumerState<KeyGenerateSheet> {
   Future<void> _generate() async {
     final label = _labelController.text.trim();
     if (label.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a label')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please enter a label')));
       return;
     }
 
@@ -148,9 +150,9 @@ class _KeyGenerateSheetState extends ConsumerState<KeyGenerateSheet> {
     } catch (e) {
       setState(() => _generating = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
   }

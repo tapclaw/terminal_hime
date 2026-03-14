@@ -27,9 +27,7 @@ class SettingsScreen extends ConsumerWidget {
               divisions: 28,
               label: settings.fontSize.toStringAsFixed(1),
               onChanged: (value) {
-                ref
-                    .read(settingsNotifierProvider.notifier)
-                    .setFontSize(value);
+                ref.read(settingsNotifierProvider.notifier).setFontSize(value);
               },
             ),
             trailing: Text(
@@ -75,7 +73,8 @@ class SettingsScreen extends ConsumerWidget {
                   : 'System (Apple Speech)',
             ),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => _showSpeechEnginePicker(context, ref, settings.speechEngine),
+            onTap: () =>
+                _showSpeechEnginePicker(context, ref, settings.speechEngine),
           ),
           if (settings.speechEngine == 'whisper')
             ListTile(
@@ -127,11 +126,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showThemePicker(
-    BuildContext context,
-    WidgetRef ref,
-    String current,
-  ) {
+  void _showThemePicker(BuildContext context, WidgetRef ref, String current) {
     const themes = ['Tokyo Night', 'Solarized Dark'];
     showDialog(
       context: context,

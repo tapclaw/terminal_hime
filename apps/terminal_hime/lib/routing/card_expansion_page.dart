@@ -25,7 +25,7 @@ class CardExpansionPage<T> extends Page<T> {
 
 class _CardExpansionRoute<T> extends PageRoute<T> {
   _CardExpansionRoute({required CardExpansionPage<T> page})
-      : super(settings: page);
+    : super(settings: page);
 
   CardExpansionPage<T> get _page => settings as CardExpansionPage<T>;
 

@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,10 @@ import '../../providers/toolbar_actions_provider.dart';
 
 typedef SendInputCallback = void Function(String text);
 typedef SendBytesCallback = void Function(Uint8List data);
+
+final String _monoFont = Platform.isIOS || Platform.isMacOS
+    ? 'Menlo'
+    : 'monospace';
 
 class TerminalToolbar extends ConsumerStatefulWidget {
   const TerminalToolbar({
@@ -84,38 +89,39 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
                   ),
                   _SpecialKeyButton(
                     label: 'Esc',
-                    onTap: () =>
-                        widget.onSendBytes(Uint8List.fromList([0x1B])),
+                    onTap: () => widget.onSendBytes(Uint8List.fromList([0x1B])),
                   ),
                   _SpecialKeyButton(
                     label: 'Tab',
-                    onTap: () =>
-                        widget.onSendBytes(Uint8List.fromList([0x09])),
+                    onTap: () => widget.onSendBytes(Uint8List.fromList([0x09])),
                   ),
                   _SpecialKeyButton(
                     label: '\u232B',
-                    onTap: () =>
-                        widget.onSendBytes(Uint8List.fromList([0x7F])),
+                    onTap: () => widget.onSendBytes(Uint8List.fromList([0x7F])),
                   ),
                   _SpecialKeyButton(
                     label: '\u2191',
-                    onTap: () => widget
-                        .onSendBytes(Uint8List.fromList([0x1B, 0x5B, 0x41])),
+                    onTap: () => widget.onSendBytes(
+                      Uint8List.fromList([0x1B, 0x5B, 0x41]),
+                    ),
                   ),
                   _SpecialKeyButton(
                     label: '\u2193',
-                    onTap: () => widget
-                        .onSendBytes(Uint8List.fromList([0x1B, 0x5B, 0x42])),
+                    onTap: () => widget.onSendBytes(
+                      Uint8List.fromList([0x1B, 0x5B, 0x42]),
+                    ),
                   ),
                   _SpecialKeyButton(
                     label: '\u2190',
-                    onTap: () => widget
-                        .onSendBytes(Uint8List.fromList([0x1B, 0x5B, 0x44])),
+                    onTap: () => widget.onSendBytes(
+                      Uint8List.fromList([0x1B, 0x5B, 0x44]),
+                    ),
                   ),
                   _SpecialKeyButton(
                     label: '\u2192',
-                    onTap: () => widget
-                        .onSendBytes(Uint8List.fromList([0x1B, 0x5B, 0x43])),
+                    onTap: () => widget.onSendBytes(
+                      Uint8List.fromList([0x1B, 0x5B, 0x43]),
+                    ),
                   ),
                   _SpecialKeyButton(
                     label: '|',
@@ -138,7 +144,9 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
                   for (final action in customActions)
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 2, vertical: 4),
+                        horizontal: 2,
+                        vertical: 4,
+                      ),
                       child: Material(
                         color: cs.primaryContainer,
                         borderRadius: BorderRadius.circular(6),
@@ -146,19 +154,20 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
                           onTap: () {
                             widget.onSendInput(action.command);
                             if (action.sendEnter) {
-                              widget.onSendBytes(
-                                  Uint8List.fromList([0x0D]));
+                              widget.onSendBytes(Uint8List.fromList([0x0D]));
                             }
                           },
                           borderRadius: BorderRadius.circular(6),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 8),
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
                             child: Text(
                               action.label,
                               style: TextStyle(
                                 fontSize: 13,
-                                fontFamily: 'Menlo',
+                                fontFamily: _monoFont,
                                 color: cs.onPrimaryContainer,
                               ),
                             ),
@@ -169,8 +178,10 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
 
                   // --- Microphone ---
                   Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 4,
+                    ),
                     child: Material(
                       color: cs.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(6),
@@ -179,12 +190,10 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
                         borderRadius: BorderRadius.circular(6),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 8),
-                          child: Icon(
-                            Icons.mic,
-                            size: 16,
-                            color: cs.onSurface,
+                            horizontal: 10,
+                            vertical: 8,
                           ),
+                          child: Icon(Icons.mic, size: 16, color: cs.onSurface),
                         ),
                       ),
                     ),
@@ -202,13 +211,15 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
                 autocorrect: false,
                 enableSuggestions: false,
                 textInputAction: TextInputAction.send,
-                style: const TextStyle(fontFamily: 'Menlo', fontSize: 14),
+                style: TextStyle(fontFamily: _monoFont, fontSize: 14),
                 decoration: const InputDecoration(
                   hintText: 'Type command...',
                   isDense: true,
                   border: OutlineInputBorder(),
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
                 onChanged: (text) {
                   if (text.isEmpty) {
@@ -224,8 +235,7 @@ class _TerminalToolbarState extends ConsumerState<TerminalToolbar> {
                         widget.onSendInput(input);
                       } else if (_ctrlActive) {
                         // Single char with Ctrl
-                        final code =
-                            input.toUpperCase().codeUnitAt(0) - 0x40;
+                        final code = input.toUpperCase().codeUnitAt(0) - 0x40;
                         if (code >= 1 && code <= 26) {
                           widget.onSendBytes(Uint8List.fromList([code]));
                         }
@@ -278,13 +288,12 @@ class _SpecialKeyButton extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(6),
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Text(
               label,
               style: TextStyle(
                 fontSize: 13,
-                fontFamily: 'Menlo',
+                fontFamily: _monoFont,
                 color: isActive
                     ? Theme.of(context).colorScheme.onPrimary
                     : Theme.of(context).colorScheme.onSurface,

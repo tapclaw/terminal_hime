@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,14 +34,15 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _snapBackController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-    )..addListener(() {
-        setState(() {
-          _dragOffset = _snapBackAnimation.value;
+    _snapBackController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 200),
+        )..addListener(() {
+          setState(() {
+            _dragOffset = _snapBackAnimation.value;
+          });
         });
-      });
   }
 
   @override
@@ -59,9 +62,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   }
 
   void _navigateBack() {
-    ref
-        .read(activeSessionsProvider.notifier)
-        .captureSnapshot(widget.sessionId);
+    ref.read(activeSessionsProvider.notifier).captureSnapshot(widget.sessionId);
     if (context.mounted) context.pop();
   }
 
@@ -71,7 +72,10 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
 
   void _onDragUpdate(DragUpdateDetails details) {
     setState(() {
-      _dragOffset = (_dragOffset + details.delta.dy).clamp(0.0, double.infinity);
+      _dragOffset = (_dragOffset + details.delta.dy).clamp(
+        0.0,
+        double.infinity,
+      );
     });
   }
 
@@ -81,13 +85,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       setState(() => _dragOffset = 0);
     } else {
       // Snap back
-      _snapBackAnimation = Tween<double>(
-        begin: _dragOffset,
-        end: 0,
-      ).animate(CurvedAnimation(
-        parent: _snapBackController,
-        curve: Curves.easeOutCubic,
-      ));
+      _snapBackAnimation = Tween<double>(begin: _dragOffset, end: 0).animate(
+        CurvedAnimation(
+          parent: _snapBackController,
+          curve: Curves.easeOutCubic,
+        ),
+      );
       _snapBackController.forward(from: 0);
     }
   }
@@ -130,8 +133,11 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                       onBack: _navigateBack,
                       onDisconnect: () async {
                         await ref
-                            .read(terminalSessionProvider(widget.sessionId)
-                                .notifier)
+                            .read(
+                              terminalSessionProvider(
+                                widget.sessionId,
+                              ).notifier,
+                            )
                             .disconnect();
                         ref
                             .read(activeSessionsProvider.notifier)
@@ -140,8 +146,11 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                       },
                       onRetry: () {
                         ref
-                            .read(terminalSessionProvider(widget.sessionId)
-                                .notifier)
+                            .read(
+                              terminalSessionProvider(
+                                widget.sessionId,
+                              ).notifier,
+                            )
                             .retry();
                       },
                     ),
@@ -150,31 +159,36 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                   Expanded(
                     child: Material(
                       type: MaterialType.transparency,
-                      child: Builder(builder: (context) {
-                        final notifier = ref.read(
-                            terminalNotifierProvider(widget.sessionId)
-                                .notifier);
-                        final displayState = _scrollOffset > 0
-                            ? notifier.getScrollbackState(_scrollOffset) ??
-                                screenState
-                            : screenState;
-                        return TerminalView(
-                          screenState: displayState,
-                          theme: theme,
-                          fontSize: settings.fontSize,
-                          scrollbackLength: notifier.scrollbackLength,
-                          scrollOffset: _scrollOffset,
-                          onSizeCalculated: (rows, cols) {
-                            ref
-                                .read(terminalSessionProvider(widget.sessionId)
-                                    .notifier)
-                                .resize(rows, cols);
-                          },
-                          onScrollOffsetChanged: (offset) {
-                            setState(() => _scrollOffset = offset);
-                          },
-                        );
-                      }),
+                      child: Builder(
+                        builder: (context) {
+                          final notifier = ref.read(
+                            terminalNotifierProvider(widget.sessionId).notifier,
+                          );
+                          final displayState = _scrollOffset > 0
+                              ? notifier.getScrollbackState(_scrollOffset) ??
+                                    screenState
+                              : screenState;
+                          return TerminalView(
+                            screenState: displayState,
+                            theme: theme,
+                            fontSize: settings.fontSize,
+                            scrollbackLength: notifier.scrollbackLength,
+                            scrollOffset: _scrollOffset,
+                            onSizeCalculated: (rows, cols) {
+                              ref
+                                  .read(
+                                    terminalSessionProvider(
+                                      widget.sessionId,
+                                    ).notifier,
+                                  )
+                                  .resize(rows, cols);
+                            },
+                            onScrollOffsetChanged: (offset) {
+                              setState(() => _scrollOffset = offset);
+                            },
+                          );
+                        },
+                      ),
                     ),
                   ),
                   // Input toolbar
@@ -182,14 +196,16 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                     enabled: sessionState.status == SessionStatus.connected,
                     onSendInput: (text) {
                       ref
-                          .read(terminalSessionProvider(widget.sessionId)
-                              .notifier)
+                          .read(
+                            terminalSessionProvider(widget.sessionId).notifier,
+                          )
                           .sendInput(text);
                     },
                     onSendBytes: (data) {
                       ref
-                          .read(terminalSessionProvider(widget.sessionId)
-                              .notifier)
+                          .read(
+                            terminalSessionProvider(widget.sessionId).notifier,
+                          )
                           .sendBytes(data);
                     },
                   ),
@@ -234,10 +250,7 @@ class _StatusBar extends StatelessWidget {
                 onPressed: onBack,
                 tooltip: 'Back',
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: 36,
-                  minHeight: 36,
-                ),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               ),
               // Status indicator
               Container(
@@ -255,7 +268,9 @@ class _StatusBar extends StatelessWidget {
                   _displayText,
                   style: TextStyle(
                     fontSize: 13,
-                    fontFamily: 'Menlo',
+                    fontFamily: Platform.isIOS || Platform.isMacOS
+                        ? 'Menlo'
+                        : 'monospace',
                     color: colorScheme.onSurface,
                   ),
                   overflow: TextOverflow.ellipsis,

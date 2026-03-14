@@ -188,8 +188,7 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
                         controller: _passphraseController,
                         decoration: InputDecoration(
                           labelText: 'Passphrase (optional)',
-                          hintText:
-                              _isEditing ? 'Leave empty to keep' : '',
+                          hintText: _isEditing ? 'Leave empty to keep' : '',
                           border: const OutlineInputBorder(),
                         ),
                         obscureText: true,
@@ -226,17 +225,18 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
             border: OutlineInputBorder(),
           ),
           items: keys
-              .map((k) => DropdownMenuItem(
-                    value: k.id,
-                    child: Text(
-                      '${k.label} (${k.type})',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ))
+              .map(
+                (k) => DropdownMenuItem(
+                  value: k.id,
+                  child: Text(
+                    '${k.label} (${k.type})',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
               .toList(),
           onChanged: (v) => setState(() => _selectedKeyId = v),
-          validator: (v) =>
-              v == null ? 'Select a key' : null,
+          validator: (v) => v == null ? 'Select a key' : null,
         );
       },
       loading: () => const LinearProgressIndicator(),
@@ -257,18 +257,15 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
       createdAt: widget.existing?.createdAt ?? DateTime.now(),
       lastConnected: widget.existing?.lastConnected,
     );
-    Navigator.of(context).pop<ConnectionFormResult>(
-      (
-        connection: connection,
-        password: _passwordController.text.isEmpty
-            ? null
-            : _passwordController.text,
-        privateKeyId:
-            _authMethod == AuthMethod.publicKey ? _selectedKeyId : null,
-        passphrase: _passphraseController.text.isEmpty
-            ? null
-            : _passphraseController.text,
-      ),
-    );
+    Navigator.of(context).pop<ConnectionFormResult>((
+      connection: connection,
+      password: _passwordController.text.isEmpty
+          ? null
+          : _passwordController.text,
+      privateKeyId: _authMethod == AuthMethod.publicKey ? _selectedKeyId : null,
+      passphrase: _passphraseController.text.isEmpty
+          ? null
+          : _passphraseController.text,
+    ));
   }
 }

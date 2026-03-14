@@ -61,7 +61,9 @@ class DartTerminalEmulator extends GhosttyPlatform {
   /// Returns screen state with scrollback offset (0 = live, positive = scrolled up).
   @override
   TerminalScreenState getScreenStateWithScrollback(
-      int handle, int scrollOffset) {
+    int handle,
+    int scrollOffset,
+  ) {
     final term = _terminals[handle];
     if (term == null) {
       throw StateError('Terminal handle $handle not found');
@@ -158,7 +160,10 @@ class _TerminalInstance {
   void _initBuffer() {
     _buffer = List.generate(
       rows,
-      (_) => List.filled(cols, TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg)),
+      (_) => List.filled(
+        cols,
+        TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg),
+      ),
     );
   }
 
@@ -398,7 +403,8 @@ class _TerminalInstance {
         _clampCursor();
       case 0x48 || 0x66: // H, f → CUP (Cursor Position)
         _cursorRow = (p0 == 0 ? 1 : p0) - 1;
-        _cursorCol = (_params.length > 1 ? (_params[1] == 0 ? 1 : _params[1]) : 1) - 1;
+        _cursorCol =
+            (_params.length > 1 ? (_params[1] == 0 ? 1 : _params[1]) : 1) - 1;
         _clampCursor();
       case 0x4A: // J → ED (Erase in Display)
         _eraseDisplay(p0);
@@ -532,7 +538,10 @@ class _TerminalInstance {
       }
       _buffer.insert(
         _scrollBottom,
-        List.filled(cols, TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg)),
+        List.filled(
+          cols,
+          TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg),
+        ),
       );
     }
   }
@@ -542,7 +551,10 @@ class _TerminalInstance {
       _buffer.removeAt(_scrollBottom);
       _buffer.insert(
         _scrollTop,
-        List.filled(cols, TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg)),
+        List.filled(
+          cols,
+          TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg),
+        ),
       );
     }
   }
@@ -601,7 +613,10 @@ class _TerminalInstance {
         _buffer.removeAt(_scrollBottom);
         _buffer.insert(
           _cursorRow,
-          List.filled(cols, TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg)),
+          List.filled(
+            cols,
+            TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg),
+          ),
         );
       }
     }
@@ -613,7 +628,10 @@ class _TerminalInstance {
         _buffer.removeAt(_cursorRow);
         _buffer.insert(
           _scrollBottom,
-          List.filled(cols, TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg)),
+          List.filled(
+            cols,
+            TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg),
+          ),
         );
       }
     }
@@ -787,7 +805,10 @@ class _TerminalInstance {
     _altBuffer = _buffer;
     _buffer = List.generate(
       rows,
-      (_) => List.filled(cols, TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg)),
+      (_) => List.filled(
+        cols,
+        TerminalCell(char: ' ', fg: defaultFg, bg: defaultBg),
+      ),
     );
     _cursorRow = 0;
     _cursorCol = 0;

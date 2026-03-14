@@ -179,14 +179,14 @@ class _VoiceInputSheetState extends ConsumerState<_VoiceInputSheet>
                       child: FilledButton.icon(
                         onPressed:
                             (isDone || _textController.text.isNotEmpty) &&
-                                    !isProcessing
-                                ? () {
-                                    final text = _textController.text.trim();
-                                    if (text.isNotEmpty) {
-                                      Navigator.pop(context, text);
-                                    }
-                                  }
-                                : null,
+                                !isProcessing
+                            ? () {
+                                final text = _textController.text.trim();
+                                if (text.isNotEmpty) {
+                                  Navigator.pop(context, text);
+                                }
+                              }
+                            : null,
                         icon: const Icon(Icons.send, size: 18),
                         label: const Text('Send'),
                       ),
@@ -220,11 +220,7 @@ class _VoiceInputSheetState extends ConsumerState<_VoiceInputSheet>
                     child: child,
                   );
                 },
-                child: Icon(
-                  Icons.mic,
-                  size: 36,
-                  color: Colors.red.shade400,
-                ),
+                child: Icon(Icons.mic, size: 36, color: Colors.red.shade400),
               ),
               const SizedBox(height: 8),
               Text(

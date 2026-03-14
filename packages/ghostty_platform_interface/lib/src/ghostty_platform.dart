@@ -49,7 +49,9 @@ abstract class GhosttyPlatform extends PlatformInterface {
 
   /// Gets screen state with scrollback offset (0 = live, positive = scrolled up).
   TerminalScreenState getScreenStateWithScrollback(
-      int handle, int scrollOffset) {
+    int handle,
+    int scrollOffset,
+  ) {
     return getScreenState(handle);
   }
 

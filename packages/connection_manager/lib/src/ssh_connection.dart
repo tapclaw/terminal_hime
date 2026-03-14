@@ -19,6 +19,7 @@ class SshConnection implements Connection {
   SSHClient? _client;
   SSHSession? _session;
   final _outputController = StreamController<Uint8List>.broadcast();
+  bool _outputClosed = false;
   ConnectionState _state = ConnectionState.disconnected;
 
   @override
@@ -38,28 +39,21 @@ class SshConnection implements Connection {
         socket,
         username: config.username,
         // Provide password callback for SSH "password" auth method
-        onPasswordRequest:
-            config.password != null ? () => config.password! : null,
+        onPasswordRequest: config.password != null
+            ? () => config.password!
+            : null,
         // Provide keyboard-interactive callback — most OpenSSH servers
         // use this instead of plain "password" auth
         onUserInfoRequest: config.password != null
-            ? (request) =>
-                request.prompts.map((_) => config.password!).toList()
+            ? (request) => request.prompts.map((_) => config.password!).toList()
             : null,
         identities: config.privateKey != null
-            ? [
-                ...SSHKeyPair.fromPem(
-                  config.privateKey!,
-                  config.passphrase,
-                ),
-              ]
+            ? [...SSHKeyPair.fromPem(config.privateKey!, config.passphrase)]
             : null,
       );
 
       _session = await _client!.shell(
-        pty: SSHPtyConfig(
-          type: 'xterm-256color',
-        ),
+        pty: SSHPtyConfig(type: 'xterm-256color'),
         environment: config.environment,
       );
 
@@ -71,13 +65,14 @@ class SshConnection implements Connection {
         },
         onDone: () {
           _state = ConnectionState.disconnected;
-          _outputController.close();
+          if (!_outputClosed) {
+            _outputClosed = true;
+            _outputController.close();
+          }
         },
       );
 
-      _session!.stderr.listen(
-        (data) => _outputController.add(data),
-      );
+      _session!.stderr.listen((data) => _outputController.add(data));
 
       _state = ConnectionState.connected;
       _log.info('Connected to ${config.host}:${config.port}');
@@ -102,6 +97,10 @@ class SshConnection implements Connection {
   Future<void> disconnect() async {
     _session?.close();
     _client?.close();
+    if (!_outputClosed) {
+      _outputClosed = true;
+      await _outputController.close();
+    }
     _state = ConnectionState.disconnected;
     _log.info('Disconnected from ${config.host}');
   }

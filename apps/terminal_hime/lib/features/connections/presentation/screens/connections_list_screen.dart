@@ -31,52 +31,35 @@ class ConnectionsListScreen extends ConsumerWidget {
           return CustomScrollView(
             slivers: [
               // Active sessions list
-              const SliverToBoxAdapter(
-                child: ActiveSessionsList(),
-              ),
+              const SliverToBoxAdapter(child: ActiveSessionsList()),
               // Saved connections
               if (connections.isEmpty)
                 const SliverFillRemaining(
                   child: Center(
-                    child:
-                        Text('No saved connections yet.\nTap + to add one.'),
+                    child: Text('No saved connections yet.\nTap + to add one.'),
                   ),
                 )
               else
                 SliverPadding(
                   padding: const EdgeInsets.only(top: 8),
                   sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final conn = connections[index];
-                        return ConnectionCard(
-                          connection: conn,
-                          onTap: (sourceRect) {
-                            final sessionId = ref
-                                .read(activeSessionsProvider.notifier)
-                                .openSession(conn.id, conn.label);
-                            context.push(
-                              '/terminal/$sessionId',
-                              extra: sourceRect,
-                            );
-                          },
-                          onNewSession: (sourceRect) {
-                            final sessionId = ref
-                                .read(activeSessionsProvider.notifier)
-                                .openSession(conn.id, conn.label);
-                            context.push(
-                              '/terminal/$sessionId',
-                              extra: sourceRect,
-                            );
-                          },
-                          onEdit: () =>
-                              _showForm(context, ref, existing: conn),
-                          onDelete: () =>
-                              _confirmDelete(context, ref, conn),
-                        );
-                      },
-                      childCount: connections.length,
-                    ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final conn = connections[index];
+                      return ConnectionCard(
+                        connection: conn,
+                        onConnect: (sourceRect) {
+                          final sessionId = ref
+                              .read(activeSessionsProvider.notifier)
+                              .openSession(conn.id, conn.label);
+                          context.push(
+                            '/terminal/$sessionId',
+                            extra: sourceRect,
+                          );
+                        },
+                        onEdit: () => _showForm(context, ref, existing: conn),
+                        onDelete: () => _confirmDelete(context, ref, conn),
+                      );
+                    }, childCount: connections.length),
                   ),
                 ),
             ],
@@ -109,12 +92,14 @@ class ConnectionsListScreen extends ConsumerWidget {
       await notifier.edit(
         result.connection,
         password: result.password,
+        privateKey: result.privateKeyId,
         passphrase: result.passphrase,
       );
     } else {
       await notifier.add(
         result.connection,
         password: result.password,
+        privateKey: result.privateKeyId,
         passphrase: result.passphrase,
       );
     }

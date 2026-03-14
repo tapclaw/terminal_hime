@@ -14,6 +14,5 @@ abstract class SshKey with _$SshKey {
     DateTime? createdAt,
   }) = _SshKey;
 
-  factory SshKey.fromJson(Map<String, dynamic> json) =>
-      _$SshKeyFromJson(json);
+  factory SshKey.fromJson(Map<String, dynamic> json) => _$SshKeyFromJson(json);
 }

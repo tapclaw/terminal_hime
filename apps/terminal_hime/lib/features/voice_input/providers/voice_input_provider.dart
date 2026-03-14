@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:whisper_ggml/whisper_ggml.dart';
 
@@ -89,9 +88,7 @@ class VoiceInput extends _$VoiceInput {
           transcribedText: result.recognizedWords,
         );
       },
-      listenOptions: SpeechListenOptions(
-        listenMode: ListenMode.dictation,
-      ),
+      listenOptions: SpeechListenOptions(listenMode: ListenMode.dictation),
     );
   }
 
@@ -132,9 +129,9 @@ class VoiceInput extends _$VoiceInput {
 
     state = const VoiceInputState(status: VoiceInputStatus.processing);
 
-    final prefs = await SharedPreferences.getInstance();
-    final modelName = prefs.getString('whisper_active_model') ?? 'tiny';
-    debugPrint('[Whisper] Active model from prefs: $modelName');
+    final settings = ref.read(settingsNotifierProvider);
+    final modelName = settings.whisperModel;
+    debugPrint('[Whisper] Active model from settings: $modelName');
 
     final whisperModel = switch (modelName) {
       'tiny' => WhisperModel.tiny,

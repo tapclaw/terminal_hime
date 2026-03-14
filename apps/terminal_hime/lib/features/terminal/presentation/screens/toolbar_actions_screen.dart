@@ -70,29 +70,27 @@ class ToolbarActionsScreen extends ConsumerWidget {
 
           // --- Presets ---
           const _SectionHeader(title: 'Presets'),
-          ...kPresetToolbarActions.map(
-            (preset) {
-              final added = addedIds.contains(preset.id);
-              return ListTile(
-                leading: Icon(
-                  added ? Icons.check_circle : Icons.add_circle_outline,
-                  color: added
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                title: Text(preset.label),
-                subtitle: Text(
-                  preset.command,
-                  style: const TextStyle(fontFamily: 'Menlo', fontSize: 13),
-                ),
-                onTap: added
-                    ? null
-                    : () => ref
+          ...kPresetToolbarActions.map((preset) {
+            final added = addedIds.contains(preset.id);
+            return ListTile(
+              leading: Icon(
+                added ? Icons.check_circle : Icons.add_circle_outline,
+                color: added
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              title: Text(preset.label),
+              subtitle: Text(
+                preset.command,
+                style: const TextStyle(fontFamily: 'Menlo', fontSize: 13),
+              ),
+              onTap: added
+                  ? null
+                  : () => ref
                         .read(toolbarActionsProvider.notifier)
                         .addAction(preset),
-              );
-            },
-          ),
+            );
+          }),
           const Divider(),
 
           // --- Add Custom ---
@@ -163,7 +161,9 @@ class ToolbarActionsScreen extends ConsumerWidget {
                 if (label.isEmpty || command.isEmpty) return;
 
                 final id = 'custom_${DateTime.now().millisecondsSinceEpoch}';
-                ref.read(toolbarActionsProvider.notifier).addAction(
+                ref
+                    .read(toolbarActionsProvider.notifier)
+                    .addAction(
                       ToolbarAction(
                         id: id,
                         label: label,
@@ -197,16 +197,16 @@ class _SectionHeader extends StatelessWidget {
           Text(
             title,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
           if (trailing != null) ...[
             const Spacer(),
             Text(
               trailing!,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ],

@@ -41,9 +41,7 @@ class ActiveSessionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Thumbnail
-              Expanded(
-                child: _buildThumbnail(),
-              ),
+              Expanded(child: _buildThumbnail()),
               // Label row
               Container(
                 color: colorScheme.surfaceContainerHighest,
@@ -91,11 +89,7 @@ class ActiveSessionCard extends StatelessWidget {
     final tp = TextPainter(
       text: TextSpan(
         text: 'M',
-        style: TextStyle(
-          fontSize: fontSize,
-          fontFamily: 'Menlo',
-          height: 1.2,
-        ),
+        style: TextStyle(fontSize: fontSize, fontFamily: 'Menlo', height: 1.2),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -138,8 +132,7 @@ class _StatusDot extends StatelessWidget {
         color: switch (status) {
           SessionStatus.connected => Colors.green,
           SessionStatus.connecting ||
-          SessionStatus.reconnecting =>
-            Colors.orange,
+          SessionStatus.reconnecting => Colors.orange,
           SessionStatus.error => Colors.red,
           _ => Colors.grey,
         },

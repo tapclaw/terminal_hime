@@ -54,10 +54,7 @@ class TerminalPainter extends CustomPainter {
         final bgColor = cell.inverse ? Color(cell.fg) : Color(cell.bg);
         if (bgColor != theme.background) {
           bgPaint.color = bgColor;
-          canvas.drawRect(
-            Rect.fromLTWH(x, y, cellWidth, cellHeight),
-            bgPaint,
-          );
+          canvas.drawRect(Rect.fromLTWH(x, y, cellWidth, cellHeight), bgPaint);
         }
 
         // Character
@@ -74,10 +71,8 @@ class TerminalPainter extends CustomPainter {
           );
 
           final span = TextSpan(text: cell.char, style: style);
-          final tp = TextPainter(
-            text: span,
-            textDirection: TextDirection.ltr,
-          )..layout();
+          final tp = TextPainter(text: span, textDirection: TextDirection.ltr)
+            ..layout();
           tp.paint(canvas, Offset(x, y));
         }
       }
@@ -91,8 +86,7 @@ class TerminalPainter extends CustomPainter {
     var end = selectionEnd!;
 
     // Normalize: start before end
-    if (start.row > end.row ||
-        (start.row == end.row && start.col > end.col)) {
+    if (start.row > end.row || (start.row == end.row && start.col > end.col)) {
       final tmp = start;
       start = end;
       end = tmp;
@@ -121,10 +115,7 @@ class TerminalPainter extends CustomPainter {
       ..color = theme.cursor
       ..style = PaintingStyle.fill;
 
-    canvas.drawRect(
-      Rect.fromLTWH(x, y, cellWidth, cellHeight),
-      paint,
-    );
+    canvas.drawRect(Rect.fromLTWH(x, y, cellWidth, cellHeight), paint);
   }
 
   TextDecoration? _textDecoration(TerminalCell cell) {
@@ -136,5 +127,12 @@ class TerminalPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(TerminalPainter oldDelegate) => true;
+  bool shouldRepaint(TerminalPainter oldDelegate) {
+    return !identical(screenState, oldDelegate.screenState) ||
+        selectionStart != oldDelegate.selectionStart ||
+        selectionEnd != oldDelegate.selectionEnd ||
+        fontSize != oldDelegate.fontSize ||
+        fontFamily != oldDelegate.fontFamily ||
+        theme != oldDelegate.theme;
+  }
 }

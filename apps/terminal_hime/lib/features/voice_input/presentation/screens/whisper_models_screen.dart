@@ -31,10 +31,7 @@ class WhisperModelsScreen extends ConsumerWidget {
 }
 
 class _WhisperModelTile extends ConsumerWidget {
-  const _WhisperModelTile({
-    required this.model,
-    required this.isActive,
-  });
+  const _WhisperModelTile({required this.model, required this.isActive});
 
   final WhisperModelInfo model;
   final bool isActive;
@@ -48,7 +45,9 @@ class _WhisperModelTile extends ConsumerWidget {
       trailing: _buildTrailing(context, ref),
       onTap: model.state == ModelDownloadState.downloaded
           ? () {
-              ref.read(whisperModelsProvider.notifier).setActiveModel(model.name);
+              ref
+                  .read(whisperModelsProvider.notifier)
+                  .setActiveModel(model.name);
               ref.invalidate(activeWhisperModelProvider);
             }
           : null,
@@ -75,7 +74,10 @@ class _WhisperModelTile extends ConsumerWidget {
       );
     }
     if (model.state == ModelDownloadState.error) {
-      return Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error);
+      return Icon(
+        Icons.error_outline,
+        color: Theme.of(context).colorScheme.error,
+      );
     }
     return const Icon(Icons.cloud_download_outlined);
   }

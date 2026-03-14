@@ -14,12 +14,10 @@ class Connections extends Table {
   IntColumn get port => integer().withDefault(const Constant(22))();
   TextColumn get username => text().withLength(min: 1, max: 100)();
   TextColumn get protocol => text().withDefault(const Constant('ssh'))();
-  TextColumn get authMethod =>
-      text().withDefault(const Constant('password'))();
+  TextColumn get authMethod => text().withDefault(const Constant('password'))();
   TextColumn get privateKeyId => text().nullable()();
   DateTimeColumn get lastConnected => dateTime().nullable()();
-  DateTimeColumn get createdAt =>
-      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -32,8 +30,7 @@ class SshKeys extends Table {
   TextColumn get type => text()(); // ed25519, rsa, ecdsa
   TextColumn get fingerprint => text()();
   TextColumn get publicKey => text()();
-  DateTimeColumn get createdAt =>
-      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -50,13 +47,13 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(sshKeys);
-          }
-        },
-      );
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(sshKeys);
+      }
+    },
+  );
 }
 
 LazyDatabase _openConnection() {

@@ -19,13 +19,6 @@ class TerminalHimeApp extends ConsumerWidget {
         ),
         useMaterial3: true,
       ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF7AA2F7),
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
       themeMode: ThemeMode.dark,
       routerConfig: router,
     );

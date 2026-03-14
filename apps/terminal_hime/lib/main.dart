@@ -11,9 +11,5 @@ void main() {
   // This bypasses the native Ghostty FFI which isn't compiled yet.
   GhosttyPlatform.instance = DartTerminalEmulator();
 
-  runApp(
-    const ProviderScope(
-      child: TerminalHimeApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: TerminalHimeApp()));
 }

@@ -7,15 +7,13 @@ class ConnectionCard extends StatelessWidget {
   const ConnectionCard({
     super.key,
     required this.connection,
-    required this.onTap,
-    required this.onNewSession,
+    required this.onConnect,
     required this.onEdit,
     required this.onDelete,
   });
 
   final SavedConnection connection;
-  final void Function(Rect sourceRect) onTap;
-  final void Function(Rect sourceRect) onNewSession;
+  final void Function(Rect sourceRect) onConnect;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -36,7 +34,7 @@ class ConnectionCard extends StatelessWidget {
         trailing: PopupMenuButton<String>(
           onSelected: (value) {
             if (value == 'new_session') {
-              _captureRectAndCall(context, onNewSession);
+              _captureRectAndCall(context, onConnect);
             }
             if (value == 'edit') onEdit();
             if (value == 'delete') onDelete();
@@ -47,15 +45,12 @@ class ConnectionCard extends StatelessWidget {
             PopupMenuItem(value: 'delete', child: Text('Delete')),
           ],
         ),
-        onTap: () => _captureRectAndCall(context, onTap),
+        onTap: () => _captureRectAndCall(context, onConnect),
       ),
     );
   }
 
-  void _captureRectAndCall(
-    BuildContext context,
-    void Function(Rect) callback,
-  ) {
+  void _captureRectAndCall(BuildContext context, void Function(Rect) callback) {
     final box = context.findRenderObject() as RenderBox?;
     if (box != null) {
       final position = box.localToGlobal(Offset.zero);

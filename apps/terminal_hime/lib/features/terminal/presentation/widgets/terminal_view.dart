@@ -1,11 +1,15 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ghostty_platform_interface/ghostty_platform_interface.dart';
 import 'package:terminal_core/terminal_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Position in the terminal grid.
-typedef CellPos = ({int row, int col});
+/// Platform-aware monospace font family.
+final String _defaultMonoFont = Platform.isIOS || Platform.isMacOS
+    ? 'Menlo'
+    : 'monospace';
 
 /// Regex to find URLs in text.
 final _urlRegex = RegExp(
@@ -14,18 +18,18 @@ final _urlRegex = RegExp(
 );
 
 class TerminalView extends StatefulWidget {
-  const TerminalView({
+  TerminalView({
     super.key,
     required this.screenState,
     this.theme = TerminalTheme.tokyoNight,
     this.fontSize = 14.0,
-    this.fontFamily = 'Menlo',
+    String? fontFamily,
     this.padding = const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
     this.scrollbackLength = 0,
     this.scrollOffset = 0,
     this.onSizeCalculated,
     this.onScrollOffsetChanged,
-  });
+  }) : fontFamily = fontFamily ?? _defaultMonoFont;
 
   final TerminalScreenState? screenState;
   final TerminalTheme theme;
@@ -239,9 +243,7 @@ class _TerminalViewState extends State<TerminalView> {
         final cols = (innerWidth / _cellWidth).floor();
         final rows = (innerHeight / _cellHeight).floor();
 
-        if (cols > 0 &&
-            rows > 0 &&
-            (cols != _lastCols || rows != _lastRows)) {
+        if (cols > 0 && rows > 0 && (cols != _lastCols || rows != _lastRows)) {
           _lastCols = cols;
           _lastRows = rows;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -259,12 +261,13 @@ class _TerminalViewState extends State<TerminalView> {
             GestureDetector(
               onVerticalDragUpdate: (details) {
                 _scrollAccumulator += details.delta.dy;
-                final lineDelta =
-                    (_scrollAccumulator / _cellHeight).truncate();
+                final lineDelta = (_scrollAccumulator / _cellHeight).truncate();
                 if (lineDelta != 0) {
                   _scrollAccumulator -= lineDelta * _cellHeight;
-                  final newOffset = (widget.scrollOffset + lineDelta)
-                      .clamp(0, widget.scrollbackLength);
+                  final newOffset = (widget.scrollOffset + lineDelta).clamp(
+                    0,
+                    widget.scrollbackLength,
+                  );
                   widget.onScrollOffsetChanged?.call(newOffset);
                 }
               },
@@ -356,10 +359,9 @@ class _TerminalViewState extends State<TerminalView> {
               // Refresh menu position near end handle
               final box = context.findRenderObject() as RenderBox;
               final endPos = _offsetFromPos(_normalizedSelection!.$2);
-              _lastLongPressGlobal = box.localToGlobal(Offset(
-                endPos.dx,
-                endPos.dy,
-              ));
+              _lastLongPressGlobal = box.localToGlobal(
+                Offset(endPos.dx, endPos.dy),
+              );
             }
           },
           child: _SelectionHandle(
@@ -383,10 +385,9 @@ class _TerminalViewState extends State<TerminalView> {
             if (_lastLongPressGlobal != null) {
               final box = context.findRenderObject() as RenderBox;
               final endPos = _offsetFromPos(_normalizedSelection!.$2);
-              _lastLongPressGlobal = box.localToGlobal(Offset(
-                endPos.dx,
-                endPos.dy,
-              ));
+              _lastLongPressGlobal = box.localToGlobal(
+                Offset(endPos.dx, endPos.dy),
+              );
             }
           },
           child: _SelectionHandle(
@@ -440,10 +441,7 @@ class _HandlePainter extends CustomPainter {
     final r = size.width / 2 - 1;
 
     // Vertical line from top
-    canvas.drawRect(
-      Rect.fromLTWH(cx - 1, 0, 2, r),
-      paint,
-    );
+    canvas.drawRect(Rect.fromLTWH(cx - 1, 0, 2, r), paint);
 
     // Circle at bottom
     canvas.drawCircle(Offset(cx, r + r), r, paint);

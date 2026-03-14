@@ -57,7 +57,12 @@ class SshKeysNotifier extends _$SshKeysNotifier {
       throw ArgumentError('No valid key found in PEM');
     }
     final keyPair = keyPairs.first;
-    return _saveKeyPair(keyPair, label: label, type: _keyType(keyPair), pem: pem);
+    return _saveKeyPair(
+      keyPair,
+      label: label,
+      type: _keyType(keyPair),
+      pem: pem,
+    );
   }
 
   Future<void> remove(String id) async {

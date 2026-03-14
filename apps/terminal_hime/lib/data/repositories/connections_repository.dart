@@ -1,5 +1,4 @@
-import 'package:connection_manager/connection_manager.dart'
-    hide Connection;
+import 'package:connection_manager/connection_manager.dart' hide Connection;
 import 'package:drift/drift.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -10,26 +9,26 @@ class ConnectionsRepository {
   ConnectionsRepository({
     required AppDatabase db,
     required FlutterSecureStorage secureStorage,
-  })  : _db = db,
-        _secureStorage = secureStorage;
+  }) : _db = db,
+       _secureStorage = secureStorage;
 
   final AppDatabase _db;
   final FlutterSecureStorage _secureStorage;
 
   Future<List<SavedConnection>> getAll() async {
-    final rows = await (_db.select(_db.connections)
-          ..orderBy([
-            (t) => OrderingTerm.desc(t.lastConnected),
-            (t) => OrderingTerm.desc(t.createdAt),
-          ]))
-        .get();
+    final rows =
+        await (_db.select(_db.connections)..orderBy([
+              (t) => OrderingTerm.desc(t.lastConnected),
+              (t) => OrderingTerm.desc(t.createdAt),
+            ]))
+            .get();
     return rows.map(_rowToModel).toList();
   }
 
   Future<SavedConnection?> getById(String id) async {
-    final row = await (_db.select(_db.connections)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.connections,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     return row == null ? null : _rowToModel(row);
   }
 
@@ -48,8 +47,9 @@ class ConnectionsRepository {
   }
 
   Future<void> updateLastConnected(String id) async {
-    await (_db.update(_db.connections)..where((t) => t.id.equals(id)))
-        .write(ConnectionsCompanion(lastConnected: Value(DateTime.now())));
+    await (_db.update(_db.connections)..where((t) => t.id.equals(id))).write(
+      ConnectionsCompanion(lastConnected: Value(DateTime.now())),
+    );
   }
 
   // --- Credential storage ---

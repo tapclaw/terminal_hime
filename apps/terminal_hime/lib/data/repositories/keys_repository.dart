@@ -8,35 +8,39 @@ class KeysRepository {
   KeysRepository({
     required AppDatabase db,
     required FlutterSecureStorage secureStorage,
-  })  : _db = db,
-        _secureStorage = secureStorage;
+  }) : _db = db,
+       _secureStorage = secureStorage;
 
   final AppDatabase _db;
   final FlutterSecureStorage _secureStorage;
 
   Future<List<SshKey>> getAll() async {
-    final rows = await (_db.select(_db.sshKeys)
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+    final rows = await (_db.select(
+      _db.sshKeys,
+    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
     return rows.map(_rowToModel).toList();
   }
 
   Future<SshKey?> getById(String id) async {
-    final row = await (_db.select(_db.sshKeys)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.sshKeys,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     return row == null ? null : _rowToModel(row);
   }
 
   Future<void> insert(SshKey key, String privatePem) async {
-    await _db.into(_db.sshKeys).insert(SshKeysCompanion(
-          id: Value(key.id),
-          label: Value(key.label),
-          type: Value(key.type),
-          fingerprint: Value(key.fingerprint),
-          publicKey: Value(key.publicKey),
-          createdAt: Value(key.createdAt ?? DateTime.now()),
-        ));
+    await _db
+        .into(_db.sshKeys)
+        .insert(
+          SshKeysCompanion(
+            id: Value(key.id),
+            label: Value(key.label),
+            type: Value(key.type),
+            fingerprint: Value(key.fingerprint),
+            publicKey: Value(key.publicKey),
+            createdAt: Value(key.createdAt ?? DateTime.now()),
+          ),
+        );
     await _secureStorage.write(
       key: 'sshkey_private_${key.id}',
       value: privatePem,

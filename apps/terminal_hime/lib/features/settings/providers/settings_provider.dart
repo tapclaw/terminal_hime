@@ -10,7 +10,7 @@ part 'settings_provider.g.dart';
 const _kFontSize = 'settings_fontSize';
 const _kThemeName = 'settings_themeName';
 const _kSpeechEngine = 'settings_speechEngine';
-
+const _kWhisperModel = 'whisper_active_model';
 
 @Riverpod(keepAlive: true)
 class SettingsNotifier extends _$SettingsNotifier {
@@ -29,6 +29,7 @@ class SettingsNotifier extends _$SettingsNotifier {
       fontSize: _prefs!.getDouble(_kFontSize) ?? 14.0,
       themeName: _prefs!.getString(_kThemeName) ?? 'Tokyo Night',
       speechEngine: _prefs!.getString(_kSpeechEngine) ?? 'system',
+      whisperModel: _prefs!.getString(_kWhisperModel) ?? 'tiny',
     );
   }
 
@@ -50,6 +51,11 @@ class SettingsNotifier extends _$SettingsNotifier {
     state = state.copyWith(speechEngine: engine);
   }
 
+  Future<void> setWhisperModel(String model) async {
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setString(_kWhisperModel, model);
+    state = state.copyWith(whisperModel: model);
+  }
 }
 
 /// Maps the current theme name to a [TerminalTheme].

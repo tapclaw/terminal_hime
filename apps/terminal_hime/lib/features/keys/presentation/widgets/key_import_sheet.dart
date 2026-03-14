@@ -142,18 +142,16 @@ class _KeyImportSheetState extends ConsumerState<KeyImportSheet> {
       final passphrase = _passphraseController.text.isEmpty
           ? null
           : _passphraseController.text;
-      await ref.read(sshKeysNotifierProvider.notifier).importFromPem(
-            label: label,
-            pem: pem,
-            passphrase: passphrase,
-          );
+      await ref
+          .read(sshKeysNotifierProvider.notifier)
+          .importFromPem(label: label, pem: pem, passphrase: passphrase);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       setState(() => _importing = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Import failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Import failed: $e')));
       }
     }
   }

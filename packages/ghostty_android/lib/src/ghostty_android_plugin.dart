@@ -39,6 +39,5 @@ class GhosttyAndroidPlugin extends GhosttyPlatform {
       throw UnimplementedError();
 
   @override
-  TerminalScreenState getScreenState(int handle) =>
-      throw UnimplementedError();
+  TerminalScreenState getScreenState(int handle) => throw UnimplementedError();
 }

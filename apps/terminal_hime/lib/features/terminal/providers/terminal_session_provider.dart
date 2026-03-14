@@ -4,7 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:connection_manager/connection_manager.dart';
-import 'package:ghostty/ghostty.dart';
+import 'package:ghostty_platform_interface/ghostty_platform_interface.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../features/connections/providers/connections_provider.dart';
@@ -27,7 +27,7 @@ class TerminalSession extends _$TerminalSession {
   SshConnection? _sshConnection;
   StreamSubscription<Uint8List>? _outputSubscription;
   StreamSubscription<TerminalEvent>? _eventSubscription;
-  GhosttyTerminal? _terminal;
+  bool _terminalCreated = false;
   late String _sessionId;
   String? _connectionId;
 
@@ -52,8 +52,12 @@ class TerminalSession extends _$TerminalSession {
         errorMessage: null,
       );
 
-      // 1. Resolve connectionId from session map
-      _connectionId ??= sessionConnectionMap[_sessionId] ?? _sessionId;
+      // 1. Resolve connectionId from active sessions
+      _connectionId ??=
+          ref
+              .read(activeSessionsProvider.notifier)
+              .connectionIdForSession(_sessionId) ??
+          _sessionId;
 
       // 2. Load saved connection
       final repo = ref.read(connectionsRepositoryProvider);
@@ -74,17 +78,19 @@ class TerminalSession extends _$TerminalSession {
       );
 
       // 3. Create terminal emulator (only on first connect)
-      final terminalNotifier =
-          ref.read(terminalNotifierProvider(_sessionId).notifier);
-      if (_terminal == null) {
+      final terminalNotifier = ref.read(
+        terminalNotifierProvider(_sessionId).notifier,
+      );
+      if (!_terminalCreated) {
         final theme = ref.read(terminalThemeProvider);
-        _terminal = terminalNotifier.createTerminal(
+        final terminal = terminalNotifier.createTerminal(
           defaultFg: theme.foreground.toARGB32(),
           defaultBg: theme.background.toARGB32(),
         );
+        _terminalCreated = true;
 
         // Listen for terminal events (title changes, etc.)
-        _eventSubscription = _terminal!.events.listen((event) {
+        _eventSubscription = terminal.events.listen((event) {
           switch (event) {
             case TerminalTitleChangeEvent(:final title):
               state = state.copyWith(title: title);
@@ -123,8 +129,7 @@ class TerminalSession extends _$TerminalSession {
 
     _outputSubscription = _sshConnection!.output.listen(
       (data) {
-        _terminal!.write(data);
-        terminalNotifier.updateScreenState();
+        terminalNotifier.writeAndUpdate(data);
       },
       onError: (Object error) {
         state = state.copyWith(
@@ -155,8 +160,10 @@ class TerminalSession extends _$TerminalSession {
       return;
     }
 
-    final delaySec =
-        min(pow(2, _reconnectAttempt - 1).toInt(), _maxBackoffSeconds);
+    final delaySec = min(
+      pow(2, _reconnectAttempt - 1).toInt(),
+      _maxBackoffSeconds,
+    );
 
     state = state.copyWith(
       status: SessionStatus.reconnecting,
@@ -185,8 +192,9 @@ class TerminalSession extends _$TerminalSession {
       _sshConnection = null;
 
       // Reconnect
-      final terminalNotifier =
-          ref.read(terminalNotifierProvider(_sessionId).notifier);
+      final terminalNotifier = ref.read(
+        terminalNotifierProvider(_sessionId).notifier,
+      );
       await _connectSsh(terminalNotifier);
 
       _reconnectAttempt = 0;
@@ -235,11 +243,8 @@ class TerminalSession extends _$TerminalSession {
   }
 
   void resize(int rows, int cols) {
-    _terminal?.resize(rows, cols);
+    ref.read(terminalNotifierProvider(_sessionId).notifier).resize(rows, cols);
     _sshConnection?.resize(rows, cols);
-    ref
-        .read(terminalNotifierProvider(_sessionId).notifier)
-        .updateScreenState();
   }
 
   Future<void> disconnect() async {

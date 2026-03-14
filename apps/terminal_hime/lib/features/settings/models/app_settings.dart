@@ -9,6 +9,7 @@ abstract class AppSettings with _$AppSettings {
     @Default(14.0) double fontSize,
     @Default('Tokyo Night') String themeName,
     @Default('system') String speechEngine,
+    @Default('tiny') String whisperModel,
   }) = _AppSettings;
 
   factory AppSettings.fromJson(Map<String, dynamic> json) =>
