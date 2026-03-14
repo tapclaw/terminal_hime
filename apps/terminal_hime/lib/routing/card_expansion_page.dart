@@ -2,32 +2,16 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-/// A [Page] that creates a card-expansion route animation.
-///
-/// The child widget expands from [sourceRect] to fullscreen with corner
-/// radius animation and a dim overlay, similar to iOS App Store's Today tab.
-class CardExpansionPage<T> extends Page<T> {
-  const CardExpansionPage({
+/// A [PageRoute] with a card-expansion animation.
+class CardExpansionRoute<T> extends PageRoute<T> {
+  CardExpansionRoute({
     required this.child,
     required this.sourceRect,
-    super.key,
-    super.name,
+    super.settings,
   });
 
   final Widget child;
   final Rect sourceRect;
-
-  @override
-  Route<T> createRoute(BuildContext context) {
-    return _CardExpansionRoute<T>(page: this);
-  }
-}
-
-class _CardExpansionRoute<T> extends PageRoute<T> {
-  _CardExpansionRoute({required CardExpansionPage<T> page})
-    : super(settings: page);
-
-  CardExpansionPage<T> get _page => settings as CardExpansionPage<T>;
 
   @override
   bool get opaque => false;
@@ -53,7 +37,7 @@ class _CardExpansionRoute<T> extends PageRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    return _page.child;
+    return child;
   }
 
   @override
@@ -65,7 +49,7 @@ class _CardExpansionRoute<T> extends PageRoute<T> {
   ) {
     return _CardExpansionTransition(
       animation: animation,
-      sourceRect: _page.sourceRect,
+      sourceRect: sourceRect,
       child: child,
     );
   }
