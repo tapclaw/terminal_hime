@@ -95,6 +95,24 @@ void main() {
       final found = await repo.getById('test-1');
       expect(found!.lastConnected, isNotNull);
     });
+
+    test('tmux fields round-trip', () async {
+      final conn = makeConnection().copyWith(
+        tmuxEnabled: true,
+        tmuxSessionName: 'my-session',
+      );
+      await repo.insert(conn);
+      final found = await repo.getById(conn.id);
+      expect(found!.tmuxEnabled, isTrue);
+      expect(found.tmuxSessionName, 'my-session');
+    });
+
+    test('tmux fields default values', () async {
+      await repo.insert(makeConnection());
+      final found = await repo.getById('test-1');
+      expect(found!.tmuxEnabled, isFalse);
+      expect(found.tmuxSessionName, 'terminal_hime');
+    });
   });
 
   group('credentials', () {
