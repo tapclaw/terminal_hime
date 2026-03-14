@@ -41,6 +41,10 @@ class TerminalSession extends _$TerminalSession {
   int _reconnectAttempt = 0;
   bool _userDisconnected = false;
 
+  // Tmux state (cached from saved connection)
+  bool _tmuxEnabled = false;
+  String _tmuxSessionName = 'terminal_hime';
+
   @override
   TerminalSessionState build(String sessionId) {
     _sessionId = sessionId;
@@ -74,12 +78,17 @@ class TerminalSession extends _$TerminalSession {
         return;
       }
 
-      // 2. Build and cache ConnectionConfig
+      // 2. Build and cache ConnectionConfig; cache tmux settings
       final keysRepo = ref.read(keysRepositoryProvider);
       _cachedConfig = await repo.toConnectionConfig(
         saved,
         privateKeyPemResolver: keysRepo.getPrivateKeyPem,
       );
+      _tmuxEnabled = saved.tmuxEnabled;
+      _tmuxSessionName =
+          saved.tmuxSessionName.isNotEmpty
+              ? saved.tmuxSessionName
+              : 'terminal_hime';
 
       // 3. Create terminal emulator (only on first connect)
       final terminalNotifier = ref.read(
@@ -133,6 +142,12 @@ class TerminalSession extends _$TerminalSession {
 
       // 4. Establish SSH connection
       await _connectSsh(terminalNotifier);
+
+      // 4a. Auto-attach tmux if enabled
+      if (_tmuxEnabled) {
+        // tmux new -As creates a new session or attaches to existing
+        sendInput('tmux new -As $_tmuxSessionName\n');
+      }
 
       // 5. Update last connected timestamp
       await repo.updateLastConnected(_connectionId!);
@@ -225,6 +240,11 @@ class TerminalSession extends _$TerminalSession {
         terminalNotifierProvider(_sessionId).notifier,
       );
       await _connectSsh(terminalNotifier);
+
+      // Reattach tmux on reconnect
+      if (_tmuxEnabled) {
+        sendInput('tmux attach -t $_tmuxSessionName\n');
+      }
 
       _reconnectAttempt = 0;
       state = state.copyWith(
