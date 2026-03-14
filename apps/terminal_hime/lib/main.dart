@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghostty_platform_interface/ghostty_platform_interface.dart';
 
 import 'app.dart';
+import 'features/subscription/providers/subscription_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,5 +12,14 @@ void main() {
   // This bypasses the native Ghostty FFI which isn't compiled yet.
   GhosttyPlatform.instance = DartTerminalEmulator();
 
-  runApp(const ProviderScope(child: TerminalHimeApp()));
+  runApp(
+    ProviderScope(
+      child: Consumer(
+        builder: (context, ref, child) {
+          ref.watch(subscriptionNotifierProvider);
+          return const TerminalHimeApp();
+        },
+      ),
+    ),
+  );
 }
