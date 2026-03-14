@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../../../routing/card_expansion_page.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../providers/active_sessions_provider.dart';
+import '../screens/terminal_screen.dart';
 import 'active_session_card.dart';
 
 class ActiveSessionsList extends ConsumerWidget {
@@ -48,10 +49,7 @@ class ActiveSessionsList extends ConsumerWidget {
                   sessionInfo: session,
                   theme: theme,
                   fontSize: settings.fontSize,
-                  onTap: (sourceRect) => context.push(
-                    '/terminal/${session.sessionId}',
-                    extra: sourceRect,
-                  ),
+                  onTap: (sourceRect) => Navigator.of(context).push(CardExpansionRoute(sourceRect: sourceRect, child: TerminalScreen(sessionId: session.sessionId))),
                   onClose: () {
                     ref
                         .read(activeSessionsProvider.notifier)

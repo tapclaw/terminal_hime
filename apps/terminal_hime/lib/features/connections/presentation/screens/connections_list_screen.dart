@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../../settings/presentation/screens/settings_screen.dart';
+import '../../../terminal/presentation/screens/terminal_screen.dart';
 import '../../../terminal/presentation/widgets/active_sessions_list.dart';
 import '../../../terminal/providers/active_sessions_provider.dart';
+import '../../../../routing/card_expansion_page.dart';
 import '../../models/saved_connection.dart';
 import '../../providers/connections_provider.dart';
 import '../widgets/connection_card.dart';
@@ -22,7 +24,7 @@ class ConnectionsListScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
-            onPressed: () => context.push('/settings'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
         ],
       ),
@@ -51,10 +53,7 @@ class ConnectionsListScreen extends ConsumerWidget {
                           final sessionId = ref
                               .read(activeSessionsProvider.notifier)
                               .openSession(conn.id, conn.label);
-                          context.push(
-                            '/terminal/$sessionId',
-                            extra: sourceRect,
-                          );
+                          Navigator.of(context).push(CardExpansionRoute(sourceRect: sourceRect, child: TerminalScreen(sessionId: sessionId)));
                         },
                         onEdit: () => _showForm(context, ref, existing: conn),
                         onDelete: () => _confirmDelete(context, ref, conn),

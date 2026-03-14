@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../../keys/presentation/screens/ssh_keys_screen.dart';
+import '../../../terminal/presentation/screens/toolbar_actions_screen.dart';
+import '../../../voice_input/presentation/screens/whisper_models_screen.dart';
 import '../../../voice_input/providers/whisper_models_provider.dart';
 import '../../providers/settings_provider.dart';
 
@@ -51,7 +53,7 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('SSH Keys'),
             subtitle: const Text('Manage imported keys'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/keys'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SshKeysScreen())),
           ),
           const Divider(),
           // Toolbar Shortcuts
@@ -60,7 +62,7 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Toolbar Shortcuts'),
             subtitle: const Text('Customize quick commands'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/toolbar-actions'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ToolbarActionsScreen())),
           ),
           const Divider(),
           // Voice Input
@@ -84,7 +86,7 @@ class SettingsScreen extends ConsumerWidget {
                 'Active: ${ref.watch(activeWhisperModelProvider).valueOrNull ?? 'None'}',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/settings/whisper-models'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WhisperModelsScreen())),
             ),
         ],
       ),

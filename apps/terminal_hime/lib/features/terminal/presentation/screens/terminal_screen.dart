@@ -2,7 +2,6 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../settings/providers/settings_provider.dart';
 import '../../models/terminal_session_state.dart';
@@ -63,7 +62,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
 
   void _navigateBack() {
     ref.read(activeSessionsProvider.notifier).captureSnapshot(widget.sessionId);
-    if (context.mounted) context.pop();
+    if (context.mounted) Navigator.of(context).pop();
   }
 
   void _onDragStart(DragStartDetails _) {
@@ -142,7 +141,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                         ref
                             .read(activeSessionsProvider.notifier)
                             .captureSnapshot(widget.sessionId);
-                        if (context.mounted) context.pop();
+                        if (context.mounted) Navigator.of(context).pop();
                       },
                       onRetry: () {
                         ref
