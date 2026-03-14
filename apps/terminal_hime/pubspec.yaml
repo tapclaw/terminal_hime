@@ -16,9 +16,6 @@ dependencies:
   flutter_riverpod: ^2.6.0
   riverpod_annotation: ^2.6.0
 
-  # Routing
-  go_router: ^14.0.0
-
   # Internal packages
   ghostty:
     path: ../../packages/ghostty
