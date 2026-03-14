@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../keys/presentation/screens/ssh_keys_screen.dart';
+import '../../../subscription/presentation/screens/subscription_screen.dart';
+import '../../../subscription/providers/subscription_provider.dart';
 import '../../../terminal/presentation/screens/toolbar_actions_screen.dart';
 import '../../../voice_input/presentation/screens/whisper_models_screen.dart';
 import '../../../voice_input/providers/whisper_models_provider.dart';
@@ -18,6 +20,21 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
+          // Premium
+          ListTile(
+            leading: const Icon(Icons.star),
+            title: const Text('Premium'),
+            subtitle: Text(
+              ref.watch(isPremiumProvider)
+                  ? 'Active'
+                  : 'Upgrade for all features',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+            ),
+          ),
+          const Divider(),
           // Font Size
           ListTile(
             leading: const Icon(Icons.format_size),
