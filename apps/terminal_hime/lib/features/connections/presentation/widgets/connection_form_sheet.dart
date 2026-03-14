@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../keys/models/ssh_key.dart';
 import '../../../keys/providers/keys_provider.dart';
+import '../../../subscription/presentation/screens/subscription_screen.dart';
+import '../../../subscription/providers/subscription_provider.dart';
 import '../../models/saved_connection.dart';
 
 typedef ConnectionFormResult = ({
@@ -32,8 +34,10 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
   late final TextEditingController _usernameController;
   late final TextEditingController _passwordController;
   late final TextEditingController _passphraseController;
+  late final TextEditingController _tmuxSessionNameController;
   AuthMethod _authMethod = AuthMethod.password;
   String? _selectedKeyId;
+  bool _tmuxEnabled = false;
 
   bool get _isEditing => widget.existing != null;
 
@@ -47,9 +51,13 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
     _usernameController = TextEditingController(text: e?.username ?? '');
     _passwordController = TextEditingController();
     _passphraseController = TextEditingController();
+    _tmuxSessionNameController = TextEditingController(
+      text: e?.tmuxSessionName ?? 'terminal_hime',
+    );
     if (e != null) {
       _authMethod = e.authMethod;
       _selectedKeyId = e.privateKeyId;
+      _tmuxEnabled = e.tmuxEnabled;
     }
   }
 
@@ -61,6 +69,7 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
     _usernameController.dispose();
     _passwordController.dispose();
     _passphraseController.dispose();
+    _tmuxSessionNameController.dispose();
     super.dispose();
   }
 
@@ -194,6 +203,37 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
                         obscureText: true,
                       ),
                     ],
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      title: const Text('Tmux'),
+                      subtitle: Text(
+                        _tmuxEnabled
+                            ? 'Auto-attach to tmux session'
+                            : 'Disabled',
+                      ),
+                      value: _tmuxEnabled,
+                      onChanged: (v) {
+                        final isPremium = ref.read(isPremiumProvider);
+                        if (!isPremium) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const SubscriptionScreen(),
+                            ),
+                          );
+                          return;
+                        }
+                        setState(() => _tmuxEnabled = v);
+                      },
+                    ),
+                    if (_tmuxEnabled)
+                      TextFormField(
+                        controller: _tmuxSessionNameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Tmux Session Name',
+                          hintText: 'terminal_hime',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: _submit,
@@ -256,6 +296,10 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
       privateKeyId: _authMethod == AuthMethod.publicKey ? _selectedKeyId : null,
       createdAt: widget.existing?.createdAt ?? DateTime.now(),
       lastConnected: widget.existing?.lastConnected,
+      tmuxEnabled: _tmuxEnabled,
+      tmuxSessionName: _tmuxSessionNameController.text.trim().isEmpty
+          ? 'terminal_hime'
+          : _tmuxSessionNameController.text.trim(),
     );
     Navigator.of(context).pop<ConnectionFormResult>((
       connection: connection,
