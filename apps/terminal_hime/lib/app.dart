@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'routing/app_router.dart';
+import 'core/navigation/navigator_key.dart';
+import 'features/connections/presentation/screens/connections_list_screen.dart';
 
 class TerminalHimeApp extends ConsumerWidget {
   const TerminalHimeApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final router = ref.watch(routerProvider);
-
-    return MaterialApp.router(
+    return MaterialApp(
       title: 'Terminal Hime',
+      navigatorKey: navigatorKey,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF7AA2F7),
@@ -20,7 +20,7 @@ class TerminalHimeApp extends ConsumerWidget {
         useMaterial3: true,
       ),
       themeMode: ThemeMode.dark,
-      routerConfig: router,
+      home: const ConnectionsListScreen(),
     );
   }
 }
