@@ -424,13 +424,26 @@ class SubscriptionNotifier extends _$SubscriptionNotifier {
     );
   }
 
+  /// Check if trial is available by inspecting offerings.
+  Future<bool> checkTrialAvailable() async {
+    try {
+      final offerings = await Purchases.getOfferings();
+      final packages = offerings.current?.availablePackages ?? [];
+      return packages.any(
+        (p) => p.storeProduct.introductoryPrice != null,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> purchase(Package package) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final result = await Purchases.purchasePackage(package);
       _updateFromCustomerInfo(result.customerInfo);
-    } on PurchasesErrorCode catch (e) {
-      if (e == PurchasesErrorCode.purchaseCancelledError) {
+    } on PurchasesError catch (e) {
+      if (e.code == PurchasesErrorCode.purchaseCancelledError) {
         // User cancelled — silently dismiss
         state = state.copyWith(isLoading: false);
       } else {
@@ -623,14 +636,21 @@ class _PackageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = package.storeProduct;
+    final hasIntroOffer = product.introductoryPrice != null;
+    final buttonLabel = hasIntroOffer
+        ? 'Start Free Trial'
+        : product.priceString;
+
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         title: Text(product.title),
-        subtitle: Text(product.description),
+        subtitle: Text(hasIntroOffer
+            ? '${product.priceString} after 7-day free trial'
+            : product.description),
         trailing: FilledButton(
           onPressed: onTap,
-          child: Text(product.priceString),
+          child: Text(buttonLabel),
         ),
       ),
     );
@@ -727,6 +747,8 @@ Future<String?> add(
 ```
 
 Note: return type changes from `Future<void>` to `Future<String?>` — null means success, non-null is the error message.
+
+**Downgrade handling:** Users who had >2 connections keep full access (connect, edit, delete). They just cannot add new connections until count drops below 2 or they re-subscribe. No read-only mode — the list query is unfiltered.
 
 - [ ] **Step 2: Update connections_list_screen.dart FAB**
 
@@ -950,7 +972,72 @@ if (cmd == '9998') {
 cd packages/ghostty_platform_interface && dart test
 ```
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Add tests for OSC 9998 parsing**
+
+In `packages/ghostty_platform_interface/test/dart_terminal_emulator_test.dart`, add:
+
+```dart
+group('OSC 9998 notification', () {
+  test('parses valid task-done event', () async {
+    final events = <TerminalEvent>[];
+    emulator.events.listen(events.add);
+
+    // Send OSC 9998 with valid JSON: \x1b]9998;{"event":"task-done","summary":"test"}\x07
+    final osc = '\x1b]9998;{"event":"task-done","summary":"test"}\x07';
+    emulator.write(Uint8List.fromList(osc.codeUnits));
+
+    await Future<void>.delayed(Duration.zero);
+    expect(events, hasLength(1));
+    final e = events.first as TerminalNotificationEvent;
+    expect(e.eventType, 'task-done');
+    expect(e.summary, 'test');
+  });
+
+  test('ignores malformed JSON without crashing', () async {
+    final events = <TerminalEvent>[];
+    emulator.events.listen(events.add);
+
+    final osc = '\x1b]9998;not-json\x07';
+    emulator.write(Uint8List.fromList(osc.codeUnits));
+
+    await Future<void>.delayed(Duration.zero);
+    expect(events, isEmpty);
+  });
+
+  test('truncates summary to 200 chars', () async {
+    final events = <TerminalEvent>[];
+    emulator.events.listen(events.add);
+
+    final longSummary = 'x' * 300;
+    final osc = '\x1b]9998;{"event":"task-done","summary":"$longSummary"}\x07';
+    emulator.write(Uint8List.fromList(osc.codeUnits));
+
+    await Future<void>.delayed(Duration.zero);
+    expect(events, hasLength(1));
+    final e = events.first as TerminalNotificationEvent;
+    expect(e.summary!.length, 200);
+  });
+
+  test('rejects oversized OSC string (>4096 bytes)', () async {
+    final events = <TerminalEvent>[];
+    emulator.events.listen(events.add);
+
+    // Build an OSC string > 4096 bytes
+    final bigPayload = 'a' * 5000;
+    final osc = '\x1b]9998;$bigPayload\x07';
+    emulator.write(Uint8List.fromList(osc.codeUnits));
+
+    await Future<void>.delayed(Duration.zero);
+    expect(events, isEmpty);
+  });
+});
+```
+
+```bash
+cd packages/ghostty_platform_interface && dart test
+```
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add packages/ghostty_platform_interface/
@@ -1050,14 +1137,48 @@ git commit -m "feat: add NotificationService for local notifications"
 ### Task 18: Wire notification events in TerminalSession
 
 **Files:**
+- Create: `apps/terminal_hime/lib/features/terminal/providers/visible_session_provider.dart`
 - Modify: `apps/terminal_hime/lib/features/terminal/providers/terminal_session_provider.dart`
+- Modify: `apps/terminal_hime/lib/features/terminal/presentation/screens/terminal_screen.dart`
 
-- [ ] **Step 1: Add notification handling to event listener**
+- [ ] **Step 1: Create visibleSessionIdProvider**
+
+```dart
+// apps/terminal_hime/lib/features/terminal/providers/visible_session_provider.dart
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'visible_session_provider.g.dart';
+
+/// Tracks the session ID currently visible on screen.
+/// Set by TerminalScreen on mount/unmount.
+@Riverpod(keepAlive: true)
+class VisibleSessionId extends _$VisibleSessionId {
+  @override
+  String? build() => null;
+
+  void set(String? sessionId) => state = sessionId;
+}
+```
+
+In `terminal_screen.dart`, update `initState` and `dispose` to set/clear the visible session:
+
+```dart
+import '../providers/visible_session_provider.dart';
+
+// In initState:
+ref.read(visibleSessionIdProvider.notifier).set(widget.sessionId);
+
+// In dispose:
+ref.read(visibleSessionIdProvider.notifier).set(null);
+```
+
+- [ ] **Step 2: Add notification handling to event listener**
 
 Add imports at top:
 ```dart
 import '../../../core/services/notification_service.dart';
 import '../../subscription/providers/subscription_provider.dart';
+import 'visible_session_provider.dart';
 ```
 
 In the `_connect()` method, inside the event listener (the `switch (event)` block), add a case for `TerminalNotificationEvent`:
@@ -1067,6 +1188,14 @@ case TerminalNotificationEvent(:final eventType, :final summary):
   if (eventType == 'task-done') {
     final isPremium = ref.read(isPremiumProvider);
     if (isPremium) {
+      // Foreground suppression: don't notify if this session is visible
+      final visibleSessionId = ref.read(visibleSessionIdProvider);
+      final appState = WidgetsBinding.instance.lifecycleState;
+      final isForegroundAndVisible =
+          appState == AppLifecycleState.resumed &&
+          visibleSessionId == _sessionId;
+      if (isForegroundAndVisible) break;
+
       // Get session label for notification title
       final sessions = ref.read(activeSessionsProvider);
       final sessionInfo = sessions
@@ -1142,14 +1271,14 @@ Add the setup dialog method:
 
 ```dart
 void _showNotificationSetup(BuildContext context) {
-  const hookCommand =
-      'echo -ne "\\033]9998;\$(jq -cn --arg s "\$(echo "\$CLAUDE_SUMMARY" | head -c 200)" \'{"event":"task-done","summary":\$s}\')\007"';
+  final hookCommand =
+      r'echo -ne "\033]9998;$(jq -cn --arg s "$(echo "$CLAUDE_SUMMARY" | head -c 200)" '"'"'{"event":"task-done","summary":$s}'"'"')\007"';
 
   showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('Setup Guide'),
-      content: const SingleChildScrollView(
+      content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -1334,7 +1463,26 @@ if (_tmuxEnabled)
   ),
 ```
 
-- [ ] **Step 3: Update _submit to include tmux fields**
+- [ ] **Step 3: Gate Mosh protocol option behind premium**
+
+In the protocol dropdown (DropdownButtonFormField for protocol), wrap the `onChanged` to check premium when user selects Mosh:
+
+```dart
+onChanged: (value) {
+  if (value == 'mosh') {
+    final isPremium = ref.read(isPremiumProvider);
+    if (!isPremium) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+      );
+      return;
+    }
+  }
+  setState(() => _protocol = value!);
+},
+```
+
+- [ ] **Step 4: Update _submit to include tmux fields**
 
 In `_submit()`, update the `SavedConnection` constructor:
 ```dart
@@ -1344,13 +1492,13 @@ tmuxSessionName: _tmuxSessionNameController.text.trim().isEmpty
     : _tmuxSessionNameController.text.trim(),
 ```
 
-- [ ] **Step 4: Verify analyze**
+- [ ] **Step 5: Verify analyze**
 
 ```bash
 dart analyze apps/terminal_hime/lib/features/connections/
 ```
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add apps/terminal_hime/lib/features/connections/
