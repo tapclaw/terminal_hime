@@ -32,20 +32,9 @@ class SshConnection implements Connection {
   Future<void> connect() async {
     _state = ConnectionState.connecting;
 
-    // ignore: avoid_print
-    print('[SSH] >>> connect start host=${config.host} port=${config.port} '
-        'user=${config.username} hasPassword=${config.password != null} '
-        'hasPrivateKey=${config.privateKey != null}');
-
     try {
-      // ignore: avoid_print
-      print('[SSH] step1: SSHSocket.connect...');
       final socket = await SSHSocket.connect(config.host, config.port);
-      // ignore: avoid_print
-      print('[SSH] step1: socket OK');
 
-      // ignore: avoid_print
-      print('[SSH] step2: SSHClient handshake...');
       _client = SSHClient(
         socket,
         username: config.username,
@@ -62,17 +51,11 @@ class SshConnection implements Connection {
             ? [...SSHKeyPair.fromPem(config.privateKey!, config.passphrase)]
             : null,
       );
-      // ignore: avoid_print
-      print('[SSH] step2: SSHClient constructed');
 
-      // ignore: avoid_print
-      print('[SSH] step3: opening shell...');
       _session = await _client!.shell(
         pty: SSHPtyConfig(type: 'xterm-256color'),
         environment: config.environment,
       );
-      // ignore: avoid_print
-      print('[SSH] step3: shell OK');
 
       _session!.stdout.listen(
         (data) => _outputController.add(data),
@@ -93,15 +76,9 @@ class SshConnection implements Connection {
 
       _state = ConnectionState.connected;
       _log.info('Connected to ${config.host}:${config.port}');
-      // ignore: avoid_print
-      print('[SSH] <<< connect SUCCESS');
-    } catch (e, st) {
+    } catch (e) {
       _state = ConnectionState.error;
       _log.severe('SSH connection failed: $e');
-      // ignore: avoid_print
-      print('[SSH] <<< connect FAILED: ${e.runtimeType}: $e');
-      // ignore: avoid_print
-      print('[SSH] stacktrace:\n$st');
       rethrow;
     }
   }
