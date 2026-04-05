@@ -5,8 +5,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../../keys/models/ssh_key.dart';
 import '../../../keys/providers/keys_provider.dart';
-import '../../../subscription/presentation/screens/subscription_screen.dart';
-import '../../../subscription/providers/subscription_provider.dart';
 import '../../models/saved_connection.dart';
 
 typedef ConnectionFormResult = ({
@@ -212,18 +210,7 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
                             : 'Disabled',
                       ),
                       value: _tmuxEnabled,
-                      onChanged: (v) {
-                        final isPremium = ref.read(isPremiumProvider);
-                        if (!isPremium) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const SubscriptionScreen(),
-                            ),
-                          );
-                          return;
-                        }
-                        setState(() => _tmuxEnabled = v);
-                      },
+                      onChanged: (v) => setState(() => _tmuxEnabled = v),
                     ),
                     if (_tmuxEnabled)
                       TextFormField(

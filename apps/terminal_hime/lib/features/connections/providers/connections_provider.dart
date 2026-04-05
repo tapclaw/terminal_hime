@@ -4,7 +4,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/secure_storage_provider.dart';
 import '../../../data/repositories/connections_repository.dart';
-import '../../subscription/providers/subscription_provider.dart';
 import '../models/saved_connection.dart';
 
 part 'connections_provider.g.dart';
@@ -25,21 +24,12 @@ class SavedConnections extends _$SavedConnections {
     return repo.getAll();
   }
 
-  Future<String?> add(
+  Future<void> add(
     SavedConnection connection, {
     String? password,
     String? privateKey,
     String? passphrase,
   }) async {
-    final isPremium = ref.read(isPremiumProvider);
-    if (!isPremium) {
-      final repo = ref.read(connectionsRepositoryProvider);
-      final existing = await repo.getAll();
-      if (existing.length >= 2) {
-        return 'Free plan allows up to 2 connections. Upgrade to Premium for unlimited.';
-      }
-    }
-
     final repo = ref.read(connectionsRepositoryProvider);
     await repo.insert(connection);
     if (password != null) {
@@ -52,7 +42,6 @@ class SavedConnections extends _$SavedConnections {
       await repo.savePassphrase(connection.id, passphrase);
     }
     ref.invalidateSelf();
-    return null; // success
   }
 
   Future<void> edit(

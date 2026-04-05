@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../settings/presentation/screens/settings_screen.dart';
-import '../../../subscription/presentation/screens/subscription_screen.dart';
 import '../../../terminal/presentation/screens/terminal_screen.dart';
 import '../../../terminal/presentation/widgets/active_sessions_list.dart';
 import '../../../terminal/providers/active_sessions_provider.dart';
@@ -103,17 +102,12 @@ class ConnectionsListScreen extends ConsumerWidget {
         passphrase: result.passphrase,
       );
     } else {
-      final error = await notifier.add(
+      await notifier.add(
         result.connection,
         password: result.password,
         privateKey: result.privateKeyId,
         passphrase: result.passphrase,
       );
-      if (error != null && context.mounted) {
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
-      }
     }
   }
 

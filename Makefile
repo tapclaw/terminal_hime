@@ -46,5 +46,22 @@ run-ios:
 run-android:
 	cd apps/terminal_hime && flutter run -d android
 
+# Release iOS — build IPA and upload to App Store Connect
+APP_DIR     := apps/terminal_hime
+IPA_DIR     := $(APP_DIR)/build/ios/ipa
+
+release-ios: build-ipa upload-ios
+
+build-ipa:
+	cd $(APP_DIR) && flutter build ipa \
+		--export-options-plist=ios/ExportOptions.plist
+
+upload-ios:
+	xcrun altool --upload-app \
+		--type ios \
+		--file "$$(ls $(IPA_DIR)/*.ipa)" \
+		--username $(APPLE_ID) \
+		--password $(APPLE_APP_SPECIFIC_PASSWORD)
+
 # CI
 ci: bootstrap generate analyze test

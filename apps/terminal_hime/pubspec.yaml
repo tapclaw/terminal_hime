@@ -47,9 +47,6 @@ dependencies:
   whisper_ggml: ^1.7.0
   record: ^6.2.0
 
-  # Subscription / In-App Purchases
-  purchases_flutter: ^9.0.0
-
   # Notifications
   flutter_local_notifications: ^18.0.0
 
