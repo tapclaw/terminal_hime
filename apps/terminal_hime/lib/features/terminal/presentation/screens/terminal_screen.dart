@@ -24,6 +24,7 @@ class TerminalScreen extends ConsumerStatefulWidget {
 class _TerminalScreenState extends ConsumerState<TerminalScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int _scrollOffset = 0;
+  late final VisibleSessionId _visibleSessionNotifier;
 
   // Drag-to-dismiss state
   double _dragOffset = 0;
@@ -34,7 +35,10 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    ref.read(visibleSessionIdProvider.notifier).set(widget.sessionId);
+    _visibleSessionNotifier = ref.read(visibleSessionIdProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _visibleSessionNotifier.set(widget.sessionId);
+    });
     _snapBackController =
         AnimationController(
           vsync: this,
@@ -50,7 +54,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _snapBackController.dispose();
-    ref.read(visibleSessionIdProvider.notifier).set(null);
+    Future.microtask(() => _visibleSessionNotifier.set(null));
     super.dispose();
   }
 
