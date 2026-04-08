@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,6 +30,7 @@ class RelayChatScreen extends ConsumerWidget {
 
     // Filter out permission-request from chat list (shown in bar instead)
     final chatMessages = messages.where((m) => m.eventType != 'permission-request').toList();
+    debugPrint('[ChatScreen] build: status=$status, messages=${messages.length}, chatMessages=${chatMessages.length}');
 
     return Scaffold(
       appBar: AppBar(
