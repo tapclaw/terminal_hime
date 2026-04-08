@@ -13,3 +13,4 @@ workspace:
   - packages/terminal_core
   - packages/connection_manager
   - packages/mosh_client
+  - packages/relay_client

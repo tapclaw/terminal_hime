@@ -25,6 +25,10 @@ dependencies:
     path: ../../packages/terminal_core
   connection_manager:
     path: ../../packages/connection_manager
+  relay_client:
+    path: ../../packages/relay_client
+  mobile_scanner: ^6.0.0
+  flutter_markdown: ^0.7.4
 
   # Data / Persistence
   shared_preferences: ^2.3.0
