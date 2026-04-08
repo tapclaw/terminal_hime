@@ -3,6 +3,7 @@ import 'package:relay_client/relay_client.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../models/relay_message.dart';
+import 'relay_messages_provider.dart';
 
 part 'relay_provider.g.dart';
 
