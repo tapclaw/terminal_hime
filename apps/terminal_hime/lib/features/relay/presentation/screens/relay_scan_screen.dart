@@ -4,7 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../providers/relay_provider.dart';
-import 'relay_chat_screen.dart';
+import 'relay_sessions_screen.dart';
 
 class RelayScanScreen extends ConsumerStatefulWidget {
   const RelayScanScreen({super.key});
@@ -35,7 +35,7 @@ class _RelayScanScreenState extends ConsumerState<RelayScanScreen> {
       await ref.read(relaySessionNotifierProvider.notifier).startPairing(barcode!.rawValue!);
       if (mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const RelayChatScreen()),
+          MaterialPageRoute(builder: (_) => const RelaySessionsScreen()),
         );
       }
     } catch (e) {

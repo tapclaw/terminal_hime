@@ -14,7 +14,8 @@ import '../widgets/tool_card.dart';
 import '../widgets/usage_badge.dart';
 
 class RelayChatScreen extends ConsumerWidget {
-  const RelayChatScreen({super.key});
+  const RelayChatScreen({super.key, required this.sessionId});
+  final String sessionId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,17 +25,21 @@ class RelayChatScreen extends ConsumerWidget {
     final msgNotifier = ref.read(relayMessagesProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Find pending permission (first one)
-    final pendingPerms = msgNotifier.pendingPermissions;
+    // Find pending permission for this session (first one)
+    final pendingPerms = msgNotifier.pendingPermissions
+        .where((m) => m.sessionId == sessionId)
+        .toList();
     final pendingPerm = pendingPerms.isNotEmpty ? pendingPerms.first : null;
 
-    // Filter out permission-request from chat list (shown in bar instead)
-    final chatMessages = messages.where((m) => m.eventType != 'permission-request').toList();
-    debugPrint('[ChatScreen] build: status=$status, messages=${messages.length}, chatMessages=${chatMessages.length}');
+    // Filter to this session only, exclude permission-request (shown in bar instead)
+    final chatMessages = messages
+        .where((m) => m.sessionId == sessionId && m.eventType != 'permission-request')
+        .toList();
+    debugPrint('[ChatScreen] build: status=$status, session=$sessionId, messages=${messages.length}, chatMessages=${chatMessages.length}');
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Claude Session'),
+        title: Text(_sessionLabel(messages)),
         actions: [
           // Connection status dot
           Padding(
@@ -101,6 +106,17 @@ class RelayChatScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  String _sessionLabel(List<RelayMessage> messages) {
+    final sessionStart = messages
+        .where((m) => m.sessionId == sessionId && m.eventType == 'session-start')
+        .toList();
+    if (sessionStart.isNotEmpty) {
+      final cwd = sessionStart.last.event['cwd'] as String?;
+      if (cwd != null) return cwd.split('/').last;
+    }
+    return sessionId.substring(0, 8);
   }
 
   Widget _buildMessage(RelayMessage msg) {
