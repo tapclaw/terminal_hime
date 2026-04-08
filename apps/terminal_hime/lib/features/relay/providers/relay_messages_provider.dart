@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:drift/drift.dart' hide Column;
+import 'package:flutter/foundation.dart';
 import 'package:relay_client/relay_client.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -28,9 +29,11 @@ class RelayMessages extends _$RelayMessages {
   }
 
   void _startListening() {
+    debugPrint('[RelayMessages] Starting message listener');
     _sub?.cancel();
     final connection = ref.read(relaySessionNotifierProvider.notifier).connection;
     _sub = connection.messages.listen((envelope) {
+      debugPrint('[RelayMessages] Got message: ${envelope.eventType} role=${envelope.role} id=${envelope.id}');
       final msg = RelayMessage(
         id: envelope.id,
         sessionId: envelope.sessionId,
@@ -40,6 +43,7 @@ class RelayMessages extends _$RelayMessages {
         time: envelope.time,
       );
       state = [...state, msg];
+      debugPrint('[RelayMessages] State now has ${state.length} messages');
       _insertToDb(msg);
     });
     ref.onDispose(() => _sub?.cancel());

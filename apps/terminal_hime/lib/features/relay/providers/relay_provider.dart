@@ -6,6 +6,8 @@ import '../models/relay_message.dart';
 
 part 'relay_provider.g.dart';
 
+void _log(String msg) => debugPrint('[RelayProvider] $msg');
+
 @Riverpod(keepAlive: true)
 class RelaySessionNotifier extends _$RelaySessionNotifier {
   RelayConnection? _connection;
@@ -19,12 +21,16 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
   }
 
   Future<PairingResult> startPairing(String qrJson) async {
+    _log('startPairing called');
     state = RelaySessionStatus.pairing;
     try {
       final qrData = QrData.fromJson(qrJson);
+      _log('QR parsed: relay=${qrData.relay} session=${qrData.sessionId.substring(0, 8)}...');
       final result = await connection.pair(qrData);
+      _log('Pairing complete! fingerprint=${result.fingerprint}');
 
       connection.stateStream.listen((connState) {
+        _log('Connection state: $connState');
         state = switch (connState) {
           RelayConnectionState.connected => RelaySessionStatus.connected,
           RelayConnectionState.disconnected => RelaySessionStatus.disconnected,
@@ -33,23 +39,32 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
         };
       });
 
+      connection.messages.listen((envelope) {
+        _log('Message received: ${envelope.eventType} role=${envelope.role} session=${envelope.sessionId}');
+      });
+
       state = RelaySessionStatus.connected;
+      _log('State set to connected. Listening for messages...');
       return result;
-    } catch (e) {
+    } catch (e, st) {
+      _log('Pairing FAILED: $e\n$st');
       state = RelaySessionStatus.error;
       rethrow;
     }
   }
 
   void sendPermission(String requestId, String decision, {List<String>? allowTools}) {
+    _log('Sending permission: $requestId → $decision');
     _connection?.sendPermissionDecision(requestId, decision, allowTools: allowTools);
   }
 
   void sendPrompt(String text) {
+    _log('Sending prompt: ${text.substring(0, text.length.clamp(0, 50))}...');
     _connection?.sendUserPrompt(text);
   }
 
   Future<void> disconnect() async {
+    _log('Disconnecting');
     await _connection?.disconnect();
     _connection = null;
     state = RelaySessionStatus.disconnected;
