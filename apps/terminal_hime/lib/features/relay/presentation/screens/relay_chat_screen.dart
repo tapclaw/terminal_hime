@@ -20,28 +20,36 @@ class RelayChatScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(relaySessionNotifierProvider);
-    final messages = ref.watch(relayMessagesProvider);
+    final allMessages = ref.watch(relayMessagesProvider);
     final notifier = ref.read(relaySessionNotifierProvider.notifier);
     final msgNotifier = ref.read(relayMessagesProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Find pending permission for this session (first one)
-    final pendingPerms = msgNotifier.pendingPermissions
-        .where((m) => m.sessionId == sessionId)
-        .toList();
-    final pendingPerm = pendingPerms.isNotEmpty ? pendingPerms.first : null;
+    // Filter to this session
+    final sessionMessages = allMessages.where((m) => m.sessionId == sessionId).toList();
 
-    // Filter to this session only, exclude permission-request (shown in bar instead)
-    final chatMessages = messages
-        .where((m) => m.sessionId == sessionId && m.eventType != 'permission-request')
+    // Build tool result lookup (callId → output) so we can merge into tool-call cards
+    final toolResults = <String, RelayMessage>{};
+    for (final m in sessionMessages) {
+      if (m.eventType == 'tool-result') {
+        final callId = m.event['callId'] as String? ?? '';
+        if (callId.isNotEmpty) toolResults[callId] = m;
+      }
+    }
+
+    // Filter: skip tool-result (merged into tool-call), skip permission-request (shown in bar)
+    final chatMessages = sessionMessages
+        .where((m) => m.eventType != 'permission-request' && m.eventType != 'tool-result')
         .toList();
-    debugPrint('[ChatScreen] build: status=$status, session=$sessionId, messages=${messages.length}, chatMessages=${chatMessages.length}');
+
+    // Pending permissions for this session
+    final pendingPerms = msgNotifier.pendingPermissions.where((m) => m.sessionId == sessionId).toList();
+    final pendingPerm = pendingPerms.isNotEmpty ? pendingPerms.first : null;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_sessionLabel(messages)),
+        title: Text(_sessionLabel(sessionMessages)),
         actions: [
-          // Connection status dot
           Padding(
             padding: const EdgeInsets.only(right: AppTokens.spaceL),
             child: Center(child: Container(
@@ -56,7 +64,6 @@ class RelayChatScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          // Message list
           Expanded(
             child: chatMessages.isEmpty
                 ? Center(child: Text('Waiting for messages...', style: TextStyle(
@@ -66,39 +73,21 @@ class RelayChatScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: AppTokens.spaceM, bottom: AppTokens.spaceM),
                     itemCount: chatMessages.length,
                     itemBuilder: (context, index) {
-                      // Reversed list: newest first
                       final msg = chatMessages[chatMessages.length - 1 - index];
-                      return _buildMessage(msg);
+                      return _buildMessage(msg, toolResults, isDark);
                     },
                   ),
           ),
-
-          // Permission bar
           if (pendingPerm != null)
             PermissionBar(
               toolName: pendingPerm.event['toolName'] as String? ?? '',
               input: pendingPerm.event['input'],
               cwd: pendingPerm.event['cwd'] as String?,
-              onAllow: () {
-                notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow');
-                msgNotifier.removePermission(pendingPerm.event['requestId'] as String);
-              },
-              onDeny: () {
-                notifier.sendPermission(pendingPerm.event['requestId'] as String, 'deny');
-                msgNotifier.removePermission(pendingPerm.event['requestId'] as String);
-              },
-              onAllowForSession: () {
-                notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow-for-session',
-                  allowTools: [pendingPerm.event['toolName'] as String? ?? '']);
-                msgNotifier.removePermission(pendingPerm.event['requestId'] as String);
-              },
-              onAllowAllEdits: () {
-                notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow-all-edits');
-                msgNotifier.removePermission(pendingPerm.event['requestId'] as String);
-              },
+              onAllow: () { notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow'); msgNotifier.removePermission(pendingPerm.event['requestId'] as String); },
+              onDeny: () { notifier.sendPermission(pendingPerm.event['requestId'] as String, 'deny'); msgNotifier.removePermission(pendingPerm.event['requestId'] as String); },
+              onAllowForSession: () { notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow-for-session', allowTools: [pendingPerm.event['toolName'] as String? ?? '']); msgNotifier.removePermission(pendingPerm.event['requestId'] as String); },
+              onAllowAllEdits: () { notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow-all-edits'); msgNotifier.removePermission(pendingPerm.event['requestId'] as String); },
             ),
-
-          // Chat input
           ChatInput(
             enabled: status == RelaySessionStatus.connected,
             onSend: (text) => notifier.sendPrompt(text),
@@ -109,36 +98,84 @@ class RelayChatScreen extends ConsumerWidget {
   }
 
   String _sessionLabel(List<RelayMessage> messages) {
-    final sessionStart = messages
-        .where((m) => m.sessionId == sessionId && m.eventType == 'session-start')
-        .toList();
-    if (sessionStart.isNotEmpty) {
-      final cwd = sessionStart.last.event['cwd'] as String?;
+    final starts = messages.where((m) => m.eventType == 'session-start').toList();
+    if (starts.isNotEmpty) {
+      final cwd = starts.last.event['cwd'] as String?;
       if (cwd != null) return cwd.split('/').last;
     }
-    return sessionId.substring(0, 8);
+    return 'Claude Session';
   }
 
-  Widget _buildMessage(RelayMessage msg) {
+  Widget _buildMessage(RelayMessage msg, Map<String, RelayMessage> toolResults, bool isDark) {
     final event = msg.event;
-    return switch (msg.eventType) {
-      'text' => MessageBubble(text: event['text'] as String? ?? '', isUser: msg.role == 'user'),
-      'thinking' => ThinkingBlock(text: event['text'] as String? ?? ''),
-      'tool-call' => ToolCard(name: event['name'] as String? ?? '', callId: event['callId'] as String?, input: event['input']),
-      'tool-result' => ToolCard(name: event['name'] as String? ?? '', callId: event['callId'] as String?, output: event['output'] as String?),
-      'usage' => UsageBadge(inputTokens: event['inputTokens'] as int? ?? 0, outputTokens: event['outputTokens'] as int? ?? 0, model: event['model'] as String?),
-      'session-start' => _systemDivider('Session started'),
-      'session-end' => _systemDivider('Session ended${event['reason'] != null ? ': ${event['reason']}' : ''}'),
-      'summary' => _systemDivider('Summary: ${event['text'] ?? ''}'),
-      _ => const SizedBox.shrink(),
-    };
+    final timestamp = _formatTime(msg.time);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // The actual content
+        switch (msg.eventType) {
+          'text' when msg.role == 'user' => MessageBubble(text: event['text'] as String? ?? '', isUser: true),
+          'text' => MessageBubble(text: event['text'] as String? ?? '', isUser: false),
+          'thinking' => ThinkingBlock(text: event['text'] as String? ?? ''),
+          'tool-call' => _buildToolCall(event, toolResults, isDark),
+          'usage' => UsageBadge(
+            inputTokens: event['inputTokens'] as int? ?? 0,
+            outputTokens: event['outputTokens'] as int? ?? 0,
+            model: event['model'] as String?,
+          ),
+          'session-start' => _systemDivider('Session started', isDark),
+          'session-end' => _systemDivider('Session ended${event['reason'] != null ? ': ${event['reason']}' : ''}', isDark),
+          'summary' => _systemDivider('📋 ${event['text'] ?? 'Summary'}', isDark),
+          'system-context' => const SizedBox.shrink(),
+          _ => const SizedBox.shrink(),
+        },
+        // Timestamp (for content messages only)
+        if (msg.eventType == 'text' || msg.eventType == 'tool-call')
+          Padding(
+            padding: EdgeInsets.only(
+              left: msg.role == 'user' ? 0 : AppTokens.spaceL,
+              right: msg.role == 'user' ? AppTokens.spaceL : 0,
+              bottom: AppTokens.spaceXS,
+            ),
+            child: Align(
+              alignment: msg.role == 'user' ? Alignment.centerRight : Alignment.centerLeft,
+              child: Text(timestamp, style: TextStyle(
+                fontSize: 10,
+                color: isDark ? AppTokens.textSecondaryDark.withOpacity(0.5) : AppTokens.textSecondary.withOpacity(0.5),
+              )),
+            ),
+          ),
+      ],
+    );
   }
 
-  Widget _systemDivider(String text) {
+  Widget _buildToolCall(Map<String, dynamic> event, Map<String, RelayMessage> toolResults, bool isDark) {
+    final callId = event['callId'] as String? ?? '';
+    final result = toolResults[callId];
+    return ToolCard(
+      name: event['name'] as String? ?? 'Tool',
+      callId: callId,
+      input: event['input'],
+      output: result?.event['output'] as String?,
+      error: result?.event['error'] as String?,
+    );
+  }
+
+  String _formatTime(int epochMs) {
+    if (epochMs == 0) return '';
+    final dt = DateTime.fromMillisecondsSinceEpoch(epochMs);
+    return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _systemDivider(String text, bool isDark) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppTokens.spaceS, horizontal: AppTokens.spaceXL),
       child: Center(
-        child: Text(text, style: const TextStyle(fontSize: AppTokens.bodyS, color: AppTokens.textSecondary)),
+        child: Text(text, style: TextStyle(
+          fontSize: AppTokens.bodyS,
+          color: isDark ? AppTokens.textSecondaryDark : AppTokens.textSecondary,
+        )),
       ),
     );
   }
