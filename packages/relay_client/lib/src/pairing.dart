@@ -50,7 +50,7 @@ Future<PairingResult> initiatePairing({
   final keys = await deriveDirectionalKeys(shared);
   final fingerprint = await computeFingerprint(shared);
 
-  final wsUri = Uri.parse('${qrData.relay}/ws/${qrData.sessionId}');
+  final wsUri = Uri.parse('${qrData.relay}/ws/${qrData.sessionId}?role=phone');
   final channel = connectWs(wsUri, {'x-pair-token': qrData.pairToken});
   await channel.ready;
 

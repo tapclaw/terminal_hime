@@ -144,7 +144,7 @@ class RelayConnection {
 
   Future<void> _connectToRelay() async {
     _setState(RelayConnectionState.connecting);
-    final uri = Uri.parse('$_relayUrl/ws/$_sessionId');
+    final uri = Uri.parse('$_relayUrl/ws/$_sessionId?role=phone');
     try {
       _channel = _defaultConnect(uri, {'x-pair-token': _pairToken!});
       await _channel!.ready;
