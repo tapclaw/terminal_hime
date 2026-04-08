@@ -39,14 +39,38 @@ class SshKeys extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Connections, SshKeys])
+class RelayMessages extends Table {
+  TextColumn get id => text()();
+  TextColumn get sessionId => text()();
+  TextColumn get role => text()();
+  TextColumn get eventType => text()();
+  TextColumn get payload => text()();
+  IntColumn get time => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class RelaySessions extends Table {
+  TextColumn get sessionId => text()();
+  TextColumn get relayUrl => text()();
+  TextColumn get label => text().withDefault(const Constant(''))();
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  DateTimeColumn get lastActivity => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {sessionId};
+}
+
+@DriftDatabase(tables: [Connections, SshKeys, RelayMessages, RelaySessions])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,6 +82,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) {
         await m.addColumn(connections, connections.tmuxEnabled);
         await m.addColumn(connections, connections.tmuxSessionName);
+      }
+      if (from < 4) {
+        await m.createTable(relayMessages);
+        await m.createTable(relaySessions);
       }
     },
   );
