@@ -8,3 +8,5 @@ export 'src/crypto.dart'
         RelayKeyPair,
         DerivedKeys;
 export 'src/framing.dart';
+export 'src/connection.dart';
+export 'src/pairing.dart' show PairingResult, SavedPairingInfo, initiatePairing;
