@@ -45,8 +45,11 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
         _lastSessionId = envelope.sessionId;
       });
 
+      // Start messages provider listening IMMEDIATELY after pairing
+      ref.read(relayMessagesProvider.notifier).startListening();
+
       state = RelaySessionStatus.connected;
-      _log('State set to connected. Listening for messages...');
+      _log('State set to connected. Messages listener started.');
       return result;
     } catch (e, st) {
       _log('Pairing FAILED: $e\n$st');
