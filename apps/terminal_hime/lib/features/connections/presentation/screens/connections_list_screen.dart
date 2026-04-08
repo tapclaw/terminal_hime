@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../relay/presentation/screens/relay_scan_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../terminal/presentation/screens/terminal_screen.dart';
 import '../../../terminal/presentation/widgets/active_sessions_list.dart';
@@ -22,6 +23,13 @@ class ConnectionsListScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Terminal Hime'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.qr_code_scanner),
+            tooltip: 'Connect via Relay',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const RelayScanScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () => Navigator.of(

@@ -1,7 +1,9 @@
 import 'package:connection_manager/connection_manager.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_tokens.dart';
 import '../../models/saved_connection.dart';
+import '../../../relay/presentation/widgets/session_badge.dart';
 
 class ConnectionCard extends StatelessWidget {
   const ConnectionCard({
@@ -27,7 +29,16 @@ class ConnectionCard extends StatelessWidget {
               ? Icons.terminal
               : Icons.wifi_tethering,
         ),
-        title: Text(connection.label),
+        title: Row(
+          children: [
+            Text(connection.label),
+            const SizedBox(width: 6),
+            SessionBadge(
+              label: connection.protocol == ConnectionProtocol.ssh ? 'SSH' : 'Mosh',
+              color: AppTokens.toolDefault,
+            ),
+          ],
+        ),
         subtitle: Text(
           '${connection.username}@${connection.host}:${connection.port}',
         ),
