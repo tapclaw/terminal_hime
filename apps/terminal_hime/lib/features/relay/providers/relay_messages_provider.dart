@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:relay_client/relay_client.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../../core/providers/database_provider.dart';
+import '../../../../data/local/database.dart';
 import '../models/relay_message.dart';
 import 'relay_provider.dart';
 
@@ -13,6 +16,8 @@ class RelayMessages extends _$RelayMessages {
 
   @override
   List<RelayMessage> build() {
+    _loadFromDb();
+    _cleanOldMessages();
     ref.listen(relaySessionNotifierProvider, (prev, next) {
       if (next == RelaySessionStatus.connected && prev != RelaySessionStatus.connected) {
         _startListening();
@@ -34,8 +39,55 @@ class RelayMessages extends _$RelayMessages {
         time: envelope.time,
       );
       state = [...state, msg];
+      _insertToDb(msg);
     });
     ref.onDispose(() => _sub?.cancel());
+  }
+
+  Future<void> _insertToDb(RelayMessage msg) async {
+    try {
+      final db = ref.read(appDatabaseProvider);
+      await db.into(db.relayMessages).insertOnConflictUpdate(
+        RelayMessagesCompanion.insert(
+          id: msg.id,
+          sessionId: msg.sessionId,
+          role: msg.role,
+          eventType: msg.eventType,
+          payload: jsonEncode(msg.event),
+          time: msg.time,
+        ),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _loadFromDb() async {
+    try {
+      final db = ref.read(appDatabaseProvider);
+      final rows = await (db.select(db.relayMessages)
+        ..orderBy([(t) => OrderingTerm.asc(t.time)])
+      ).get();
+
+      final loaded = rows.map((row) => RelayMessage(
+        id: row.id,
+        sessionId: row.sessionId,
+        role: row.role,
+        eventType: row.eventType,
+        event: jsonDecode(row.payload) as Map<String, dynamic>,
+        time: row.time,
+      )).toList();
+
+      if (loaded.isNotEmpty) {
+        state = loaded;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _cleanOldMessages() async {
+    try {
+      final db = ref.read(appDatabaseProvider);
+      final cutoff = DateTime.now().subtract(const Duration(days: 30)).millisecondsSinceEpoch;
+      await (db.delete(db.relayMessages)..where((t) => t.time.isSmallerThanValue(cutoff))).go();
+    } catch (_) {}
   }
 
   List<RelayMessage> get pendingPermissions =>
