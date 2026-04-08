@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:drift/drift.dart' hide Column;
 import 'package:relay_client/relay_client.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -86,7 +87,7 @@ class RelayMessages extends _$RelayMessages {
     try {
       final db = ref.read(appDatabaseProvider);
       final cutoff = DateTime.now().subtract(const Duration(days: 30)).millisecondsSinceEpoch;
-      await (db.delete(db.relayMessages)..where((t) => t.time.isSmallerThanValue(cutoff))).go();
+      await (db.delete(db.relayMessages)..where((t) => t.time.isSmallerThan(Variable(cutoff)))).go();
     } catch (_) {}
   }
 

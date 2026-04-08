@@ -39,6 +39,7 @@ class SshKeys extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('RelayMessageRow')
 class RelayMessages extends Table {
   TextColumn get id => text()();
   TextColumn get sessionId => text()();
