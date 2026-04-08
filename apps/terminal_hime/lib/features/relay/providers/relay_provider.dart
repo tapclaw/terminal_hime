@@ -41,6 +41,7 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
 
       connection.messages.listen((envelope) {
         _log('Message received: ${envelope.eventType} role=${envelope.role} session=${envelope.sessionId}');
+        _lastSessionId = envelope.sessionId;
       });
 
       state = RelaySessionStatus.connected;
@@ -61,7 +62,18 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
   void sendPrompt(String text) {
     _log('Sending prompt: ${text.substring(0, text.length.clamp(0, 50))}...');
     _connection?.sendUserPrompt(text);
+
+    // Optimistic update: immediately add user message to local state
+    final msgNotifier = ref.read(relayMessagesProvider.notifier);
+    msgNotifier.addLocalMessage(
+      sessionId: _lastSessionId ?? '',
+      role: 'user',
+      eventType: 'text',
+      event: {'type': 'text', 'text': text},
+    );
   }
+
+  String? _lastSessionId;
 
   Future<void> disconnect() async {
     _log('Disconnecting');

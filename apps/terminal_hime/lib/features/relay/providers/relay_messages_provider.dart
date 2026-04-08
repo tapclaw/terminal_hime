@@ -95,6 +95,26 @@ class RelayMessages extends _$RelayMessages {
     } catch (_) {}
   }
 
+  /// Add a locally-generated message (e.g., user prompt sent from phone)
+  void addLocalMessage({
+    required String sessionId,
+    required String role,
+    required String eventType,
+    required Map<String, dynamic> event,
+  }) {
+    final msg = RelayMessage(
+      id: 'local-${DateTime.now().millisecondsSinceEpoch}',
+      sessionId: sessionId,
+      role: role,
+      eventType: eventType,
+      event: event,
+      time: DateTime.now().millisecondsSinceEpoch,
+    );
+    state = [...state, msg];
+    _insertToDb(msg);
+    debugPrint('[RelayMessages] Added local message: $eventType');
+  }
+
   List<RelayMessage> get pendingPermissions =>
     state.where((m) => m.eventType == 'permission-request').toList();
 
