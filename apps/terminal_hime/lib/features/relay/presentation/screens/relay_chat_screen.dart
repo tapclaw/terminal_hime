@@ -11,6 +11,7 @@ import '../widgets/message_bubble.dart';
 import '../widgets/permission_bar.dart';
 import '../widgets/thinking_block.dart';
 import '../widgets/tool_card.dart';
+import '../widgets/typing_indicator.dart';
 import '../widgets/usage_badge.dart';
 
 class RelayChatScreen extends ConsumerWidget {
@@ -71,9 +72,15 @@ class RelayChatScreen extends ConsumerWidget {
                 : ListView.builder(
                     reverse: true,
                     padding: const EdgeInsets.only(top: AppTokens.spaceM, bottom: AppTokens.spaceM),
-                    itemCount: chatMessages.length,
+                    // +1 for typing indicator at bottom (index 0 in reversed list)
+                    itemCount: chatMessages.length + (msgNotifier.waitingForReply ? 1 : 0),
                     itemBuilder: (context, index) {
-                      final msg = chatMessages[chatMessages.length - 1 - index];
+                      // In reversed list, index 0 = newest item
+                      if (index == 0 && msgNotifier.waitingForReply) {
+                        return const TypingIndicator();
+                      }
+                      final adjustedIndex = msgNotifier.waitingForReply ? index - 1 : index;
+                      final msg = chatMessages[chatMessages.length - 1 - adjustedIndex];
                       return _buildMessage(msg, toolResults, isDark);
                     },
                   ),

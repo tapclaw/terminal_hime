@@ -43,6 +43,10 @@ class RelayMessages extends _$RelayMessages {
         time: envelope.time,
       );
       state = [...state, msg];
+      // Clear waiting flag when agent responds
+      if (msg.role == 'agent' && (msg.eventType == 'text' || msg.eventType == 'tool-call')) {
+        _waitingForReply = false;
+      }
       debugPrint('[RelayMessages] State now has ${state.length} messages');
       _insertToDb(msg);
     });
@@ -95,6 +99,10 @@ class RelayMessages extends _$RelayMessages {
     } catch (_) {}
   }
 
+  /// Whether we're waiting for Claude to respond (user sent a prompt, no agent reply yet)
+  bool _waitingForReply = false;
+  bool get waitingForReply => _waitingForReply;
+
   /// Add a locally-generated message (e.g., user prompt sent from phone)
   void addLocalMessage({
     required String sessionId,
@@ -111,8 +119,9 @@ class RelayMessages extends _$RelayMessages {
       time: DateTime.now().millisecondsSinceEpoch,
     );
     state = [...state, msg];
+    _waitingForReply = true;
     _insertToDb(msg);
-    debugPrint('[RelayMessages] Added local message: $eventType');
+    debugPrint('[RelayMessages] Added local message: $eventType (waitingForReply=true)');
   }
 
   List<RelayMessage> get pendingPermissions =>
