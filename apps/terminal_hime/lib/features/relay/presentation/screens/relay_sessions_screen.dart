@@ -26,6 +26,9 @@ class RelaySessionsScreen extends ConsumerWidget {
       if (msg.eventType == 'session-start') {
         info.cwd = msg.event['cwd'] as String?;
         info.agentType = msg.event['agentType'] as String?;
+        // A session-start AFTER a session-end means the wrapper restarted
+        // (local→remote mode switch). Clear the ended flag.
+        info.ended = false;
       }
       if (msg.eventType == 'session-end') {
         info.ended = true;
@@ -47,7 +50,18 @@ class RelaySessionsScreen extends ConsumerWidget {
       }
     }
 
-    final sessionList = sessions.values.toList()
+    // Filter out dead/stale sessions:
+    //   - explicitly ended (received session-end envelope), OR
+    //   - no activity for over 1 hour (the wrapper might have been killed
+    //     before it could emit SessionEnd, e.g. SIGKILL or crash).
+    // Data stays in DB for history, just hidden from the live list to keep
+    // accumulated phantom cards from past tabclaw claude runs out of view.
+    final staleCutoff = DateTime.now()
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    final sessionList = sessions.values
+        .where((s) => !s.ended && s.lastActivityTime > staleCutoff)
+        .toList()
       ..sort((a, b) => b.lastActivityTime.compareTo(a.lastActivityTime));
 
     return Scaffold(
