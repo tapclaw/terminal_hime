@@ -127,7 +127,7 @@ class RelayChatScreen extends ConsumerWidget {
             ),
           ChatInput(
             enabled: status == RelaySessionStatus.connected,
-            onSend: (text) => notifier.sendPrompt(text),
+            onSend: (text) => notifier.sendPrompt(sessionId: sessionId, text: text),
           ),
         ],
       ),

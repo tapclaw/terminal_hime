@@ -74,6 +74,12 @@ class RelayMessages extends _$RelayMessages {
     _insertToDb(msg);
   }
 
+  /// Called on connect with sessions from session.list — makes sure the
+  /// sessions screen sees existing claude sessions even before any event fires.
+  void ensureSessionMarker(String sessionId) {
+    _appendSessionMarker(sessionId, 'session-start', null);
+  }
+
   void _appendAgentMessage(String sessionId, AppMessage message) {
     final msg = RelayMessage(
       id: message.id,

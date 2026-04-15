@@ -80,22 +80,21 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
       // bridge events into messages provider
       ref.read(relayMessagesProvider.notifier).startListening(c);
 
-      // discover an active session (or create one with default agent)
+      // Don't auto-create a session. Existing claude sessions will be
+      // discovered via session.list; new ones arrive as session.created events.
+      // Phone just observes — it never owns a session.
       try {
         final agents = await c.listAgents();
         final agent =
             agents.firstWhere((a) => a.isDefault, orElse: () => agents.first);
-        final sessions = await c.listSessions(agentId: agent.id, limit: 1);
-        if (sessions.isNotEmpty) {
-          _activeSessionId = sessions.first.id;
-          _log('using existing session ${_activeSessionId!.substring(0, 8)}');
-        } else {
-          final created = await c.createSession(agentId: agent.id);
-          _activeSessionId = created.id;
-          _log('created session ${_activeSessionId!.substring(0, 8)}');
+        final sessions = await c.listSessions(agentId: agent.id, limit: 50);
+        _log('found ${sessions.length} existing session(s)');
+        // Seed the messages provider so sessions list isn't empty before events arrive
+        for (final s in sessions) {
+          ref.read(relayMessagesProvider.notifier).ensureSessionMarker(s.id);
         }
       } catch (e) {
-        _log('warning: could not auto-pick session: $e');
+        _log('warning: could not list sessions: $e');
       }
 
       state = RelaySessionStatus.connected;
@@ -106,31 +105,28 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
     }
   }
 
-  Future<void> sendPrompt(String text) async {
+  Future<void> sendPrompt({required String sessionId, required String text}) async {
     final c = _client;
     if (c == null) {
       _log('sendPrompt: no client');
       return;
     }
-    final sid = _activeSessionId;
-    if (sid == null) {
-      _log('sendPrompt: no active session');
-      return;
-    }
-    _log('Sending prompt: ${text.substring(0, text.length.clamp(0, 50))}...');
+    _log('Sending prompt to $sessionId: ${text.substring(0, text.length.clamp(0, 50))}...');
 
     // Optimistic local message
     ref.read(relayMessagesProvider.notifier).addLocalMessage(
-          sessionId: sid,
+          sessionId: sessionId,
           role: 'user',
           eventType: 'text',
           event: {'type': 'text', 'text': text},
         );
 
     try {
-      await c.sendMessage(sessionId: sid, text: text);
+      await c.sendMessage(sessionId: sessionId, text: text);
     } catch (e) {
       _log('sendMessage failed: $e');
+      // Note: for hook-based claude, message.send is a no-op (adapter only
+      // handles permission:response). For codex agents it works normally.
     }
   }
 
