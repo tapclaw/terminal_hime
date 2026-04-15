@@ -32,7 +32,13 @@ class _RelayScanScreenState extends ConsumerState<RelayScanScreen> {
     setState(() { _processing = true; _error = null; });
 
     try {
-      await ref.read(relaySessionNotifierProvider.notifier).startPairing(barcode!.rawValue!);
+      final notifier = ref.read(relaySessionNotifierProvider.notifier);
+      final qr = notifier.parseQr(barcode!.rawValue!);
+      await notifier.startPairing(
+        qrJson: barcode.rawValue!,
+        agentToken: qr.authToken,
+        channelId: qr.channelId,
+      );
       if (mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const RelaySessionsScreen()),

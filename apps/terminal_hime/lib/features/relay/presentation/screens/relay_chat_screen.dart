@@ -73,13 +73,13 @@ class RelayChatScreen extends ConsumerWidget {
                     reverse: true,
                     padding: const EdgeInsets.only(top: AppTokens.spaceM, bottom: AppTokens.spaceM),
                     // +1 for typing indicator at bottom (index 0 in reversed list)
-                    itemCount: chatMessages.length + (msgNotifier.waitingForReply ? 1 : 0),
+                    itemCount: chatMessages.length + (msgNotifier.isWaitingForReply(sessionId) ? 1 : 0),
                     itemBuilder: (context, index) {
                       // In reversed list, index 0 = newest item
-                      if (index == 0 && msgNotifier.waitingForReply) {
+                      if (index == 0 && msgNotifier.isWaitingForReply(sessionId)) {
                         return const TypingIndicator();
                       }
-                      final adjustedIndex = msgNotifier.waitingForReply ? index - 1 : index;
+                      final adjustedIndex = msgNotifier.isWaitingForReply(sessionId) ? index - 1 : index;
                       final msg = chatMessages[chatMessages.length - 1 - adjustedIndex];
                       return _buildMessage(msg, toolResults, isDark);
                     },
@@ -88,12 +88,42 @@ class RelayChatScreen extends ConsumerWidget {
           if (pendingPerm != null)
             PermissionBar(
               toolName: pendingPerm.event['toolName'] as String? ?? '',
-              input: pendingPerm.event['input'],
+              input: pendingPerm.event['toolInput'] ?? pendingPerm.event['input'],
               cwd: pendingPerm.event['cwd'] as String?,
-              onAllow: () { notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow'); msgNotifier.removePermission(pendingPerm.event['requestId'] as String); },
-              onDeny: () { notifier.sendPermission(pendingPerm.event['requestId'] as String, 'deny'); msgNotifier.removePermission(pendingPerm.event['requestId'] as String); },
-              onAllowForSession: () { notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow-for-session', allowTools: [pendingPerm.event['toolName'] as String? ?? '']); msgNotifier.removePermission(pendingPerm.event['requestId'] as String); },
-              onAllowAllEdits: () { notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow-all-edits'); msgNotifier.removePermission(pendingPerm.event['requestId'] as String); },
+              onAllow: () {
+                notifier.sendPermission(pendingPerm.event['requestId'] as String, 'allow');
+              },
+              onDeny: () {
+                notifier.sendPermission(pendingPerm.event['requestId'] as String, 'deny');
+              },
+              onAllowForSession: () {
+                final toolName = pendingPerm.event['toolName'] as String? ?? '';
+                notifier.sendPermission(
+                  pendingPerm.event['requestId'] as String,
+                  'allow',
+                  permissionUpdates: [
+                    {
+                      'type': 'addRules',
+                      'rules': [{'toolName': toolName, 'ruleContent': '*'}],
+                      'behavior': 'allow',
+                      'destination': 'session',
+                    }
+                  ],
+                );
+              },
+              onAllowAllEdits: () {
+                notifier.sendPermission(
+                  pendingPerm.event['requestId'] as String,
+                  'allow',
+                  permissionUpdates: [
+                    {
+                      'type': 'setMode',
+                      'mode': 'acceptEdits',
+                      'destination': 'session',
+                    }
+                  ],
+                );
+              },
             ),
           ChatInput(
             enabled: status == RelaySessionStatus.connected,

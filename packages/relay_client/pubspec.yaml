@@ -1,6 +1,6 @@
 name: relay_client
-description: Dart client for tabclaw encrypted relay protocol
-version: 0.1.0
+description: Dart client for handsoff App Channel via mobile-relay tunnel
+version: 0.2.0
 publish_to: none
 
 environment:
@@ -9,7 +9,6 @@ environment:
 resolution: workspace
 
 dependencies:
-  cryptography: ^2.7.0
   web_socket_channel: ^3.0.0
 
 dev_dependencies:

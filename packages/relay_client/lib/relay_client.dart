@@ -1,12 +1,5 @@
-export 'src/types.dart';
-export 'src/crypto.dart'
-    show
-        generateX25519KeyPair,
-        computeSharedSecret,
-        deriveDirectionalKeys,
-        computeFingerprint,
-        RelayKeyPair,
-        DerivedKeys;
-export 'src/framing.dart';
-export 'src/connection.dart';
-export 'src/pairing.dart' show PairingResult, SavedPairingInfo, initiatePairing;
+/// handsoff App Channel client (via mobile-relay tunnel).
+library;
+
+export 'src/protocol.dart';
+export 'src/app_channel_client.dart';
