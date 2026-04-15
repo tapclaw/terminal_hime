@@ -331,6 +331,17 @@ class AgentFinishedEvent extends AppEvent {
   final String? lastAssistantMessage;
 }
 
+class SessionCreatedEvent extends AppEvent {
+  const SessionCreatedEvent({required this.sessionId});
+  final String sessionId;
+}
+
+class SessionEndedEvent extends AppEvent {
+  const SessionEndedEvent({required this.sessionId, this.reason});
+  final String sessionId;
+  final String? reason;
+}
+
 class UnknownEvent extends AppEvent {
   const UnknownEvent({required this.name, required this.payload});
   final String name;
@@ -357,6 +368,15 @@ AppEvent parseEvent(EventFrame frame) {
         sessionId: frame.payload['sessionId'] as String? ?? '',
         reason: frame.payload['reason'] as String?,
         lastAssistantMessage: frame.payload['lastAssistantMessage'] as String?,
+      );
+    case 'session.created':
+      return SessionCreatedEvent(
+        sessionId: frame.payload['sessionId'] as String? ?? '',
+      );
+    case 'session.ended':
+      return SessionEndedEvent(
+        sessionId: frame.payload['sessionId'] as String? ?? '',
+        reason: frame.payload['reason'] as String?,
       );
     default:
       return UnknownEvent(name: frame.name, payload: frame.payload);

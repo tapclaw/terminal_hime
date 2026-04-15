@@ -46,9 +46,32 @@ class RelayMessages extends _$RelayMessages {
         _appendInteractionRequest(interaction);
       case AgentFinishedEvent(:final sessionId):
         _waitingSessions.remove(sessionId);
+      case SessionCreatedEvent(:final sessionId):
+        _appendSessionMarker(sessionId, 'session-start', null);
+      case SessionEndedEvent(:final sessionId, :final reason):
+        _appendSessionMarker(sessionId, 'session-end', reason);
       case UnknownEvent(:final name):
         debugPrint('[RelayMessages] unknown event: $name');
     }
+  }
+
+  void _appendSessionMarker(String sessionId, String eventType, String? reason) {
+    // Dedupe: only one session-start / session-end per sessionId
+    final alreadyHas = state.any((m) => m.sessionId == sessionId && m.eventType == eventType);
+    if (alreadyHas) return;
+
+    final msg = RelayMessage(
+      id: '$eventType-$sessionId',
+      sessionId: sessionId,
+      role: 'system',
+      eventType: eventType,
+      event: {
+        if (reason != null) 'reason': reason,
+      },
+      time: DateTime.now().millisecondsSinceEpoch,
+    );
+    state = [...state, msg];
+    _insertToDb(msg);
   }
 
   void _appendAgentMessage(String sessionId, AppMessage message) {
