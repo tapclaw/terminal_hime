@@ -50,9 +50,76 @@ class RelayMessages extends _$RelayMessages {
         _appendSessionMarker(sessionId, 'session-start', null);
       case SessionEndedEvent(:final sessionId, :final reason):
         _appendSessionMarker(sessionId, 'session-end', reason);
+      case ToolStartedEvent(
+          :final sessionId,
+          :final callId,
+          :final toolName,
+          :final toolInput,
+        ):
+        _appendToolCall(sessionId, callId, toolName, toolInput);
+      case ToolEndedEvent(
+          :final sessionId,
+          :final callId,
+          :final toolName,
+          :final output,
+          :final error,
+        ):
+        _appendToolResult(sessionId, callId, toolName, output, error);
       case UnknownEvent(:final name):
         debugPrint('[RelayMessages] unknown event: $name');
     }
+  }
+
+  void _appendToolCall(
+    String sessionId,
+    String callId,
+    String toolName,
+    Map<String, dynamic>? toolInput,
+  ) {
+    final msgId = 'tool-call-$callId';
+    if (state.any((m) => m.id == msgId)) return; // dedupe
+
+    final msg = RelayMessage(
+      id: msgId,
+      sessionId: sessionId,
+      role: 'agent',
+      eventType: 'tool-call',
+      event: {
+        'callId': callId,
+        'name': toolName,
+        'input': toolInput ?? const {},
+      },
+      time: DateTime.now().millisecondsSinceEpoch,
+    );
+    state = [...state, msg];
+    _insertToDb(msg);
+  }
+
+  void _appendToolResult(
+    String sessionId,
+    String callId,
+    String toolName,
+    String? output,
+    String? error,
+  ) {
+    final msgId = 'tool-result-$callId';
+    if (state.any((m) => m.id == msgId)) return; // dedupe
+
+    final msg = RelayMessage(
+      id: msgId,
+      sessionId: sessionId,
+      role: 'agent',
+      eventType: 'tool-result',
+      event: {
+        'callId': callId,
+        'name': toolName,
+        if (output != null) 'output': output,
+        if (error != null) 'error': error,
+      },
+      time: DateTime.now().millisecondsSinceEpoch,
+    );
+    state = [...state, msg];
+    _insertToDb(msg);
   }
 
   void _appendSessionMarker(String sessionId, String eventType, String? reason) {

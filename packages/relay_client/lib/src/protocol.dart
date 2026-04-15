@@ -342,6 +342,34 @@ class SessionEndedEvent extends AppEvent {
   final String? reason;
 }
 
+class ToolStartedEvent extends AppEvent {
+  const ToolStartedEvent({
+    required this.sessionId,
+    required this.callId,
+    required this.toolName,
+    this.toolInput,
+  });
+  final String sessionId;
+  final String callId;
+  final String toolName;
+  final Map<String, dynamic>? toolInput;
+}
+
+class ToolEndedEvent extends AppEvent {
+  const ToolEndedEvent({
+    required this.sessionId,
+    required this.callId,
+    required this.toolName,
+    this.output,
+    this.error,
+  });
+  final String sessionId;
+  final String callId;
+  final String toolName;
+  final String? output;
+  final String? error;
+}
+
 class UnknownEvent extends AppEvent {
   const UnknownEvent({required this.name, required this.payload});
   final String name;
@@ -377,6 +405,21 @@ AppEvent parseEvent(EventFrame frame) {
       return SessionEndedEvent(
         sessionId: frame.payload['sessionId'] as String? ?? '',
         reason: frame.payload['reason'] as String?,
+      );
+    case 'tool.started':
+      return ToolStartedEvent(
+        sessionId: frame.payload['sessionId'] as String? ?? '',
+        callId: frame.payload['callId'] as String? ?? '',
+        toolName: frame.payload['toolName'] as String? ?? '',
+        toolInput: (frame.payload['toolInput'] as Map?)?.cast<String, dynamic>(),
+      );
+    case 'tool.ended':
+      return ToolEndedEvent(
+        sessionId: frame.payload['sessionId'] as String? ?? '',
+        callId: frame.payload['callId'] as String? ?? '',
+        toolName: frame.payload['toolName'] as String? ?? '',
+        output: frame.payload['output'] as String?,
+        error: frame.payload['error'] as String?,
       );
     default:
       return UnknownEvent(name: frame.name, payload: frame.payload);

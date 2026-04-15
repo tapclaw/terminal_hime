@@ -80,18 +80,31 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
       // bridge events into messages provider
       ref.read(relayMessagesProvider.notifier).startListening(c);
 
-      // Don't auto-create a session. Existing claude sessions will be
-      // discovered via session.list; new ones arrive as session.created events.
-      // Phone just observes — it never owns a session.
+      // Session discovery & creation strategy:
+      //   - claude (hook): phone is passive observer. Discover existing sessions
+      //     via session.list; new ones arrive as session.created events.
+      //   - codex (stdio): phone drives. If no session exists, auto-create one
+      //     so the user has a place to type prompts.
       try {
         final agents = await c.listAgents();
         final agent =
             agents.firstWhere((a) => a.isDefault, orElse: () => agents.first);
         final sessions = await c.listSessions(agentId: agent.id, limit: 50);
-        _log('found ${sessions.length} existing session(s)');
+        _log('agent=${agent.id} found ${sessions.length} existing session(s)');
+
         // Seed the messages provider so sessions list isn't empty before events arrive
         for (final s in sessions) {
           ref.read(relayMessagesProvider.notifier).ensureSessionMarker(s.id);
+        }
+
+        // Codex: auto-create if none exist, so user can start typing immediately
+        if (agent.id == 'codex' && sessions.isEmpty) {
+          final created = await c.createSession(agentId: 'codex');
+          _activeSessionId = created.id;
+          ref.read(relayMessagesProvider.notifier).ensureSessionMarker(created.id);
+          _log('auto-created codex session ${created.id.substring(0, 8)}');
+        } else if (sessions.isNotEmpty) {
+          _activeSessionId = sessions.first.id;
         }
       } catch (e) {
         _log('warning: could not list sessions: $e');
