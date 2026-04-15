@@ -67,6 +67,8 @@ class AppChannelClient {
 
   AppChannelState _state = AppChannelState.disconnected;
   int _cmdSeq = 0;
+  bool _closed = false;
+  Object? _closeReason;
 
   AppChannelState get state => _state;
   Stream<AppChannelState> get stateStream => _stateController.stream;
@@ -92,21 +94,47 @@ class AppChannelClient {
     _channel = ws;
     await ws.ready;
 
+    _closed = false;
+    _closeReason = null;
+
     _subscription = ws.stream.listen(
       _onMessage,
       onError: (Object err) {
         _log('ws error: $err');
+        _closed = true;
+        _closeReason = err;
+        _failAllPending('ws error: $err');
         _setState(AppChannelState.error);
       },
       onDone: () {
-        _log('ws closed');
+        final code = ws.closeCode;
+        final reason = ws.closeReason;
+        _log('ws closed code=$code reason=$reason');
+        _closed = true;
+        _closeReason ??= 'closed (code=$code, reason=$reason)';
+        _failAllPending('connection closed (code=$code)');
         _setState(AppChannelState.disconnected);
       },
     );
 
     _setState(AppChannelState.authenticating);
-    await _authenticate();
+    try {
+      await _authenticate();
+    } catch (e) {
+      await disconnect();
+      rethrow;
+    }
     _setState(AppChannelState.ready);
+  }
+
+  void _failAllPending(String reason) {
+    final pending = Map.of(_pending);
+    _pending.clear();
+    for (final c in pending.values) {
+      if (!c.isCompleted) {
+        c.completeError(AppChannelException('DISCONNECTED', reason));
+      }
+    }
   }
 
   Future<void> disconnect() async {
@@ -225,12 +253,20 @@ class AppChannelClient {
   // ───────── Internals ─────────
 
   Future<ResFrame> _call(String name, Map<String, dynamic> payload) async {
+    if (_closed) {
+      throw AppChannelException('DISCONNECTED', 'ws not connected: $_closeReason');
+    }
     final id = 'cmd_${++_cmdSeq}_${DateTime.now().millisecondsSinceEpoch}';
     final frame = CmdFrame(id: id, name: name, payload: payload);
     final completer = Completer<ResFrame>();
     _pending[id] = completer;
 
-    _channel?.sink.add(jsonEncode(frame.toJson()));
+    try {
+      _channel?.sink.add(jsonEncode(frame.toJson()));
+    } catch (e) {
+      _pending.remove(id);
+      throw AppChannelException('SEND_FAILED', 'failed to send $name: $e');
+    }
     _log('→ cmd $name id=$id');
 
     return completer.future.timeout(commandTimeout, onTimeout: () {
