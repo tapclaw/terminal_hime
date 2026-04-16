@@ -19,7 +19,18 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
   StreamSubscription<AppChannelState>? _stateSub;
 
   @override
-  RelaySessionStatus build() => RelaySessionStatus.disconnected;
+  RelaySessionStatus build() {
+    // Riverpod 3 still runs onDispose when the provider is invalidated or the
+    // container disposed — register cleanup so sockets + stream listeners
+    // don't outlive the provider.
+    ref.onDispose(() async {
+      await _stateSub?.cancel();
+      _stateSub = null;
+      await _client?.dispose();
+      _client = null;
+    });
+    return RelaySessionStatus.disconnected;
+  }
 
   AppChannelClient? get clientOrNull => _client;
   AppChannelClient get client {
@@ -81,10 +92,12 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
       ref.read(relayMessagesProvider.notifier).startListening(c);
 
       // Session discovery & creation strategy:
-      //   - claude (hook): phone is passive observer. Discover existing sessions
-      //     via session.list; new ones arrive as session.created events.
-      //   - codex (stdio): phone drives. If no session exists, auto-create one
-      //     so the user has a place to type prompts.
+      //   Both claude (remote) and codex (stdio) are bidirectional — the phone
+      //   drives them.  On connect: pick the default agent, list existing
+      //   sessions, and auto-create one if none exist so the user immediately
+      //   has a place to type.  (Gateway's hook-only claude mode is no longer
+      //   the default for mobile — `handsoff mobile test claude` now uses the
+      //   remote adapter.)
       try {
         final agents = await c.listAgents();
         final agent =
@@ -97,13 +110,12 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
           ref.read(relayMessagesProvider.notifier).ensureSessionMarker(s.id);
         }
 
-        // Codex: auto-create if none exist, so user can start typing immediately
-        if (agent.id == 'codex' && sessions.isEmpty) {
-          final created = await c.createSession(agentId: 'codex');
+        if (sessions.isEmpty) {
+          final created = await c.createSession(agentId: agent.id);
           _activeSessionId = created.id;
           ref.read(relayMessagesProvider.notifier).ensureSessionMarker(created.id);
-          _log('auto-created codex session ${created.id.substring(0, 8)}');
-        } else if (sessions.isNotEmpty) {
+          _log('auto-created ${agent.id} session ${created.id.substring(0, 8)}');
+        } else {
           _activeSessionId = sessions.first.id;
         }
       } catch (e) {
@@ -161,6 +173,17 @@ class RelaySessionNotifier extends _$RelaySessionNotifier {
       ),
     );
     ref.read(relayMessagesProvider.notifier).removePermission(requestId);
+  }
+
+  /// Ask the gateway to terminate [sessionId]. The agent-side session is
+  /// closed, tool maps cleared, and a `session.ended` event is broadcast back
+  /// so the sessions list drops it automatically.
+  Future<void> stopSession(String sessionId) async {
+    final c = _client;
+    if (c == null) return;
+    _log('stopSession: $sessionId');
+    await c.stopSession(sessionId);
+    if (_activeSessionId == sessionId) _activeSessionId = null;
   }
 
   Future<void> disconnect() async {

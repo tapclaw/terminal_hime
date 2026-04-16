@@ -13,7 +13,7 @@ class RelaySessionsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(relaySessionNotifierProvider);
+    final status = ref.watch(relaySessionProvider);
     final messages = ref.watch(relayMessagesProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -116,9 +116,41 @@ class RelaySessionsScreen extends ConsumerWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => RelayChatScreen(sessionId: info.sessionId)),
                   ),
+                  onStop: () => _confirmAndStop(context, ref, info.sessionId),
                 );
               },
             ),
+    );
+  }
+}
+
+Future<void> _confirmAndStop(
+  BuildContext context,
+  WidgetRef ref,
+  String sessionId,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Stop this session?'),
+      content: const Text('Any in-progress turn will be cancelled.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          style: TextButton.styleFrom(foregroundColor: AppTokens.danger),
+          child: const Text('Stop'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  try {
+    await ref.read(relaySessionProvider.notifier).stopSession(sessionId);
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to stop session: $e')),
     );
   }
 }
@@ -136,9 +168,10 @@ class _SessionInfo {
 }
 
 class _SessionCard extends StatelessWidget {
-  const _SessionCard({required this.info, required this.onTap});
+  const _SessionCard({required this.info, required this.onTap, required this.onStop});
   final _SessionInfo info;
   final VoidCallback onTap;
+  final VoidCallback onStop;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +221,16 @@ class _SessionCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (!info.ended)
+              IconButton(
+                tooltip: 'Stop session',
+                icon: const Icon(Icons.stop_circle_outlined, size: 20),
+                color: isDark ? AppTokens.textSecondaryDark : AppTokens.textSecondary,
+                onPressed: onStop,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              ),
             Icon(Icons.chevron_right, size: 20,
               color: isDark ? AppTokens.textSecondaryDark : AppTokens.textSecondary),
           ],

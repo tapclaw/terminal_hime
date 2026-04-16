@@ -191,6 +191,24 @@ class AppChannelClient {
         .toList();
   }
 
+  /// Fetch Claude Code slash commands installed on the gateway host
+  /// (`~/.claude/commands/*.md` + plugin commands).
+  Future<List<CommandInfo>> listCommands() async {
+    final res = await _call('commands.list', {});
+    if (!res.ok) throw AppChannelException(res.error!.code, res.error!.message);
+    final items = (res.result?['items'] as List?) ?? const [];
+    return items
+        .map((j) => CommandInfo.fromJson((j as Map).cast<String, dynamic>()))
+        .toList();
+  }
+
+  /// Terminate a session and release its agent resources.
+  /// The gateway will broadcast a `session.ended` event shortly after.
+  Future<void> stopSession(String sessionId) async {
+    final res = await _call('session.stop', {'sessionId': sessionId});
+    if (!res.ok) throw AppChannelException(res.error!.code, res.error!.message);
+  }
+
   Future<List<SessionInfo>> listSessions({
     required String agentId,
     int? limit,

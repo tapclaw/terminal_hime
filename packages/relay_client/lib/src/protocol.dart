@@ -208,6 +208,39 @@ class SessionInfo {
   }
 }
 
+/// One Claude Code slash command discovered on the gateway's disk.
+/// Returned by [AppChannelClient.listCommands].
+class CommandInfo {
+  CommandInfo({
+    required this.id,
+    required this.scope,
+    required this.body,
+    this.description,
+  });
+
+  /// What the user types after `/` — e.g. "brainstorm".
+  final String id;
+
+  /// Origin of the command ("user", "plugin:<name>").
+  final String scope;
+
+  /// The full prompt body (frontmatter stripped). Sent to the agent when the
+  /// user picks this command.
+  final String body;
+
+  /// Optional one-line description from the command's frontmatter.
+  final String? description;
+
+  factory CommandInfo.fromJson(Map<String, dynamic> json) {
+    return CommandInfo(
+      id: json['id'] as String,
+      scope: json['scope'] as String? ?? 'user',
+      body: json['body'] as String? ?? '',
+      description: json['description'] as String?,
+    );
+  }
+}
+
 class AppMessage {
   AppMessage({
     required this.id,

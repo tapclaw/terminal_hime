@@ -8,18 +8,16 @@ class PermissionBar extends StatelessWidget {
     required this.input,
     this.cwd,
     required this.onAllow,
+    required this.onAlwaysAllow,
     required this.onDeny,
-    required this.onAllowForSession,
-    required this.onAllowAllEdits,
   });
 
   final String toolName;
   final dynamic input;
   final String? cwd;
   final VoidCallback onAllow;
+  final VoidCallback onAlwaysAllow;
   final VoidCallback onDeny;
-  final VoidCallback onAllowForSession;
-  final VoidCallback onAllowAllEdits;
 
   String get _inputPreview {
     if (input == null) return '';
@@ -60,9 +58,7 @@ class PermissionBar extends StatelessWidget {
               const SizedBox(width: AppTokens.spaceS),
               _Button(label: 'Allow', color: AppTokens.accent, filled: true, onTap: onAllow),
               const SizedBox(width: AppTokens.spaceS),
-              _Button(label: 'Session', color: AppTokens.accent, filled: false, onTap: onAllowForSession),
-              const SizedBox(width: AppTokens.spaceS),
-              _Button(label: 'All Edits', color: AppTokens.accent, filled: false, onTap: onAllowAllEdits),
+              _Button(label: 'Always Allow', color: AppTokens.accent, filled: false, onTap: onAlwaysAllow),
             ],
           ),
         ],

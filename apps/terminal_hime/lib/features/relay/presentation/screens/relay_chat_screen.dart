@@ -20,9 +20,11 @@ class RelayChatScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(relaySessionNotifierProvider);
+    final status = ref.watch(relaySessionProvider);
     final allMessages = ref.watch(relayMessagesProvider);
-    final notifier = ref.read(relaySessionNotifierProvider.notifier);
+    final waitingSessions = ref.watch(waitingSessionsProvider);
+    final isWaiting = waitingSessions.contains(sessionId);
+    final notifier = ref.read(relaySessionProvider.notifier);
     final msgNotifier = ref.read(relayMessagesProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -51,6 +53,13 @@ class RelayChatScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(_sessionLabel(sessionMessages)),
         actions: [
+          IconButton(
+            tooltip: 'Stop session',
+            icon: const Icon(Icons.stop_circle_outlined),
+            onPressed: status == RelaySessionStatus.connected
+                ? () => _confirmAndStop(context, notifier, sessionId)
+                : null,
+          ),
           Padding(
             padding: const EdgeInsets.only(right: AppTokens.spaceL),
             child: Center(child: Container(
@@ -66,24 +75,30 @@ class RelayChatScreen extends ConsumerWidget {
       body: Column(
         children: [
           Expanded(
-            child: chatMessages.isEmpty
-                ? Center(child: Text('Waiting for messages...', style: TextStyle(
-                    color: isDark ? AppTokens.textSecondaryDark : AppTokens.textSecondary)))
-                : ListView.builder(
-                    reverse: true,
-                    padding: const EdgeInsets.only(top: AppTokens.spaceM, bottom: AppTokens.spaceM),
-                    // +1 for typing indicator at bottom (index 0 in reversed list)
-                    itemCount: chatMessages.length + (msgNotifier.isWaitingForReply(sessionId) ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      // In reversed list, index 0 = newest item
-                      if (index == 0 && msgNotifier.isWaitingForReply(sessionId)) {
-                        return const TypingIndicator();
-                      }
-                      final adjustedIndex = msgNotifier.isWaitingForReply(sessionId) ? index - 1 : index;
-                      final msg = chatMessages[chatMessages.length - 1 - adjustedIndex];
-                      return _buildMessage(msg, toolResults, isDark);
-                    },
-                  ),
+            // Tap anywhere in the message area or drag the list → dismiss the keyboard.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: chatMessages.isEmpty
+                  ? Center(child: Text('Waiting for messages...', style: TextStyle(
+                      color: isDark ? AppTokens.textSecondaryDark : AppTokens.textSecondary)))
+                  : ListView.builder(
+                      reverse: true,
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.only(top: AppTokens.spaceM, bottom: AppTokens.spaceM),
+                      // +1 for typing indicator at bottom (index 0 in reversed list)
+                      itemCount: chatMessages.length + (isWaiting ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        // In reversed list, index 0 = newest item
+                        if (index == 0 && isWaiting) {
+                          return const TypingIndicator();
+                        }
+                        final adjustedIndex = isWaiting ? index - 1 : index;
+                        final msg = chatMessages[chatMessages.length - 1 - adjustedIndex];
+                        return _buildMessage(msg, toolResults, isDark);
+                      },
+                    ),
+            ),
           ),
           if (pendingPerm != null)
             PermissionBar(
@@ -96,7 +111,7 @@ class RelayChatScreen extends ConsumerWidget {
               onDeny: () {
                 notifier.sendPermission(pendingPerm.event['requestId'] as String, 'deny');
               },
-              onAllowForSession: () {
+              onAlwaysAllow: () {
                 final toolName = pendingPerm.event['toolName'] as String? ?? '';
                 notifier.sendPermission(
                   pendingPerm.event['requestId'] as String,
@@ -111,19 +126,6 @@ class RelayChatScreen extends ConsumerWidget {
                   ],
                 );
               },
-              onAllowAllEdits: () {
-                notifier.sendPermission(
-                  pendingPerm.event['requestId'] as String,
-                  'allow',
-                  permissionUpdates: [
-                    {
-                      'type': 'setMode',
-                      'mode': 'acceptEdits',
-                      'destination': 'session',
-                    }
-                  ],
-                );
-              },
             ),
           ChatInput(
             enabled: status == RelaySessionStatus.connected,
@@ -132,6 +134,38 @@ class RelayChatScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmAndStop(
+    BuildContext context,
+    RelaySessionNotifier notifier,
+    String sessionId,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Stop this session?'),
+        content: const Text('Any in-progress turn will be cancelled.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppTokens.danger),
+            child: const Text('Stop'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await notifier.stopSession(sessionId);
+      if (context.mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to stop session: $e')),
+      );
+    }
   }
 
   String _sessionLabel(List<RelayMessage> messages) {
