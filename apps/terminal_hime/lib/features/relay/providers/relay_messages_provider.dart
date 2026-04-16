@@ -12,20 +12,45 @@ import '../models/relay_message.dart';
 
 part 'relay_messages_provider.g.dart';
 
+/// Set of session ids currently awaiting the agent's reply.
+///
+/// Kept as a separate Notifier so UI widgets can `ref.watch` it and rebuild
+/// when the wait ends — mutating a plain field inside `RelayMessages` would
+/// not trigger a rebuild since Riverpod only reacts to `state = ...`.
+@Riverpod(keepAlive: true)
+class WaitingSessions extends _$WaitingSessions {
+  @override
+  Set<String> build() => const <String>{};
+
+  bool contains(String sessionId) => state.contains(sessionId);
+
+  void markWaiting(String sessionId) {
+    if (state.contains(sessionId)) return;
+    state = {...state, sessionId};
+  }
+
+  void clear(String sessionId) {
+    if (!state.contains(sessionId)) return;
+    state = state.where((s) => s != sessionId).toSet();
+  }
+}
+
 /// 把 App Channel 推送过来的事件桥接到本地的 RelayMessage 列表。
 ///
 /// 主要事件映射：
 ///   message.created       → RelayMessage(role='agent', eventType='text')
 ///   interaction.requested → RelayMessage(role='system', eventType='permission-request' | 'question-request')
-///   agent.finished        → 清除 waitingForReply 状态
+///   agent.finished        → 清除 WaitingSessions 中对应的 sessionId
 @Riverpod(keepAlive: true)
 class RelayMessages extends _$RelayMessages {
   StreamSubscription<AppEvent>? _sub;
-  final Set<String> _waitingSessions = <String>{};
-  bool isWaitingForReply(String sessionId) => _waitingSessions.contains(sessionId);
 
   @override
   List<RelayMessage> build() {
+    ref.onDispose(() {
+      _sub?.cancel();
+      _sub = null;
+    });
     _loadFromDb();
     _cleanOldMessages();
     return [];
@@ -45,7 +70,7 @@ class RelayMessages extends _$RelayMessages {
       case InteractionRequestedEvent(:final interaction):
         _appendInteractionRequest(interaction);
       case AgentFinishedEvent(:final sessionId):
-        _waitingSessions.remove(sessionId);
+        ref.read(waitingSessionsProvider.notifier).clear(sessionId);
       case SessionCreatedEvent(:final sessionId):
         _appendSessionMarker(sessionId, 'session-start', null);
       case SessionEndedEvent(:final sessionId, :final reason):
@@ -76,7 +101,10 @@ class RelayMessages extends _$RelayMessages {
     String toolName,
     Map<String, dynamic>? toolInput,
   ) {
-    final msgId = 'tool-call-$callId';
+    // Scope by sessionId: two concurrent sessions might reuse the same callId
+    // (e.g. codex numbers calls per-session), so a session-unscoped key would
+    // let session B's tool call dedupe against session A's.
+    final msgId = 'tool-call-$sessionId-$callId';
     if (state.any((m) => m.id == msgId)) return; // dedupe
 
     final msg = RelayMessage(
@@ -102,7 +130,7 @@ class RelayMessages extends _$RelayMessages {
     String? output,
     String? error,
   ) {
-    final msgId = 'tool-result-$callId';
+    final msgId = 'tool-result-$sessionId-$callId';
     if (state.any((m) => m.id == msgId)) return; // dedupe
 
     final msg = RelayMessage(
@@ -177,7 +205,7 @@ class RelayMessages extends _$RelayMessages {
 
     state = [...next, msg];
     if (msg.role == 'agent') {
-      _waitingSessions.remove(sessionId);
+      ref.read(waitingSessionsProvider.notifier).clear(sessionId);
     }
     _insertToDb(msg);
   }
@@ -221,7 +249,7 @@ class RelayMessages extends _$RelayMessages {
       time: DateTime.now().millisecondsSinceEpoch,
     );
     state = [...state, msg];
-    _waitingSessions.add(sessionId);
+    ref.read(waitingSessionsProvider.notifier).markWaiting(sessionId);
     _insertToDb(msg);
   }
 

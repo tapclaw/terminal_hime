@@ -13,8 +13,8 @@ dependencies:
     sdk: flutter
 
   # State Management
-  flutter_riverpod: ^2.6.0
-  riverpod_annotation: ^2.6.0
+  flutter_riverpod: ^3.0.0
+  riverpod_annotation: ^3.0.0
 
   # Internal packages
   ghostty:
@@ -71,7 +71,7 @@ dev_dependencies:
     sdk: flutter
 
   # Code generation
-  riverpod_generator: ^2.6.0
+  riverpod_generator: ^3.0.0
   build_runner: ^2.4.0
   freezed: ^3.0.0
   json_serializable: ^6.8.0
@@ -82,6 +82,11 @@ dev_dependencies:
 
   # Linting
   flutter_lints: ^5.0.0
+
+# whisper_ggml 1.7.0 pins flutter_riverpod ^2.6.1 but doesn't actually import it
+# (verified: no riverpod API usage in its lib/). Override is safe.
+dependency_overrides:
+  flutter_riverpod: ^3.0.0
 
 flutter:
   uses-material-design: true

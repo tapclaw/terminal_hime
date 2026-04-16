@@ -61,7 +61,7 @@ class SettingsNotifier extends _$SettingsNotifier {
 /// Maps the current theme name to a [TerminalTheme].
 @riverpod
 TerminalTheme terminalTheme(Ref ref) {
-  final settings = ref.watch(settingsNotifierProvider);
+  final settings = ref.watch(settingsProvider);
   return switch (settings.themeName) {
     'Solarized Dark' => TerminalTheme.solarizedDark,
     _ => TerminalTheme.tokyoNight,

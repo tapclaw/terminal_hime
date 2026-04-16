@@ -143,7 +143,7 @@ class _KeyImportSheetState extends ConsumerState<KeyImportSheet> {
           ? null
           : _passphraseController.text;
       await ref
-          .read(sshKeysNotifierProvider.notifier)
+          .read(sshKeysProvider.notifier)
           .importFromPem(label: label, pem: pem, passphrase: passphrase);
       if (mounted) Navigator.pop(context);
     } catch (e) {

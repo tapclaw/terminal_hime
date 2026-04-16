@@ -12,7 +12,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsNotifierProvider);
+    final settings = ref.watch(settingsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -37,7 +37,7 @@ class SettingsScreen extends ConsumerWidget {
               divisions: 28,
               label: settings.fontSize.toStringAsFixed(1),
               onChanged: (value) {
-                ref.read(settingsNotifierProvider.notifier).setFontSize(value);
+                ref.read(settingsProvider.notifier).setFontSize(value);
               },
             ),
             trailing: Text(
@@ -95,7 +95,7 @@ class SettingsScreen extends ConsumerWidget {
               leading: const SizedBox(width: 24),
               title: const Text('Manage Whisper Models'),
               subtitle: Text(
-                'Active: ${ref.watch(activeWhisperModelProvider).valueOrNull ?? 'None'}',
+                'Active: ${ref.watch(activeWhisperModelProvider).value ?? 'None'}',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
@@ -171,7 +171,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onTap: () {
                   ref
-                      .read(settingsNotifierProvider.notifier)
+                      .read(settingsProvider.notifier)
                       .setSpeechEngine(e.key);
                   Navigator.pop(ctx);
                 },
@@ -199,7 +199,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onTap: () {
                   ref
-                      .read(settingsNotifierProvider.notifier)
+                      .read(settingsProvider.notifier)
                       .setThemeName(name);
                   Navigator.pop(ctx);
                 },

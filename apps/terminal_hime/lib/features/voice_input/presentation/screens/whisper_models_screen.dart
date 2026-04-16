@@ -11,7 +11,7 @@ class WhisperModelsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final models = ref.watch(whisperModelsProvider);
     final activeModel = ref.watch(activeWhisperModelProvider);
-    final activeModelName = activeModel.valueOrNull;
+    final activeModelName = activeModel.value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Whisper Models')),

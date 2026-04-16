@@ -73,7 +73,7 @@ class _ConnectionFormSheetState extends ConsumerState<ConnectionFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final keysAsync = ref.watch(sshKeysNotifierProvider);
+    final keysAsync = ref.watch(sshKeysProvider);
 
     return Padding(
       padding: EdgeInsets.only(

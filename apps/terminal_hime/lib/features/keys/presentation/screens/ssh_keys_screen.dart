@@ -12,7 +12,7 @@ class SshKeysScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final keysAsync = ref.watch(sshKeysNotifierProvider);
+    final keysAsync = ref.watch(sshKeysProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('SSH Keys')),
@@ -126,7 +126,7 @@ class _KeyTile extends ConsumerWidget {
               );
               if (confirmed == true) {
                 await ref
-                    .read(sshKeysNotifierProvider.notifier)
+                    .read(sshKeysProvider.notifier)
                     .remove(sshKey.id);
               }
           }

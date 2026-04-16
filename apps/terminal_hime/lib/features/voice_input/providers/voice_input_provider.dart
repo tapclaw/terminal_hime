@@ -25,7 +25,7 @@ class VoiceInput extends _$VoiceInput {
   }
 
   Future<void> startListening() async {
-    final settings = ref.read(settingsNotifierProvider);
+    final settings = ref.read(settingsProvider);
     final engine = settings.speechEngine;
 
     state = const VoiceInputState(status: VoiceInputStatus.listening);
@@ -45,7 +45,7 @@ class VoiceInput extends _$VoiceInput {
   }
 
   Future<void> stopListening() async {
-    final settings = ref.read(settingsNotifierProvider);
+    final settings = ref.read(settingsProvider);
     final engine = settings.speechEngine;
 
     try {
@@ -129,7 +129,7 @@ class VoiceInput extends _$VoiceInput {
 
     state = const VoiceInputState(status: VoiceInputStatus.processing);
 
-    final settings = ref.read(settingsNotifierProvider);
+    final settings = ref.read(settingsProvider);
     final modelName = settings.whisperModel;
     debugPrint('[Whisper] Active model from settings: $modelName');
 

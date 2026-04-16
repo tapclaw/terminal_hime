@@ -90,7 +90,7 @@ class TerminalSession extends _$TerminalSession {
 
       // 3. Create terminal emulator (only on first connect)
       final terminalNotifier = ref.read(
-        terminalNotifierProvider(_sessionId).notifier,
+        terminalProvider(_sessionId).notifier,
       );
       if (!_terminalCreated) {
         final theme = ref.read(terminalThemeProvider);
@@ -232,7 +232,7 @@ class TerminalSession extends _$TerminalSession {
 
       // Reconnect
       final terminalNotifier = ref.read(
-        terminalNotifierProvider(_sessionId).notifier,
+        terminalProvider(_sessionId).notifier,
       );
       await _connectSsh(terminalNotifier);
 
@@ -287,7 +287,7 @@ class TerminalSession extends _$TerminalSession {
   }
 
   void resize(int rows, int cols) {
-    ref.read(terminalNotifierProvider(_sessionId).notifier).resize(rows, cols);
+    ref.read(terminalProvider(_sessionId).notifier).resize(rows, cols);
     _sshConnection?.resize(rows, cols);
   }
 

@@ -104,8 +104,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   @override
   Widget build(BuildContext context) {
     final sessionState = ref.watch(terminalSessionProvider(widget.sessionId));
-    final screenState = ref.watch(terminalNotifierProvider(widget.sessionId));
-    final settings = ref.watch(settingsNotifierProvider);
+    final screenState = ref.watch(terminalProvider(widget.sessionId));
+    final settings = ref.watch(settingsProvider);
     final theme = ref.watch(terminalThemeProvider);
 
     final screenHeight = MediaQuery.of(context).size.height;
@@ -168,7 +168,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                       child: Builder(
                         builder: (context) {
                           final notifier = ref.read(
-                            terminalNotifierProvider(widget.sessionId).notifier,
+                            terminalProvider(widget.sessionId).notifier,
                           );
                           final displayState = _scrollOffset > 0
                               ? notifier.getScrollbackState(_scrollOffset) ??

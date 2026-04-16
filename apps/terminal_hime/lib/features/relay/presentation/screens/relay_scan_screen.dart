@@ -32,7 +32,7 @@ class _RelayScanScreenState extends ConsumerState<RelayScanScreen> {
     setState(() { _processing = true; _error = null; });
 
     try {
-      final notifier = ref.read(relaySessionNotifierProvider.notifier);
+      final notifier = ref.read(relaySessionProvider.notifier);
       final qr = notifier.parseQr(barcode!.rawValue!);
       await notifier.startPairing(
         qrJson: barcode.rawValue!,

@@ -17,7 +17,7 @@ class ActiveSessionsList extends ConsumerWidget {
     if (sessions.isEmpty) return const SizedBox.shrink();
 
     final theme = ref.watch(terminalThemeProvider);
-    final settings = ref.watch(settingsNotifierProvider);
+    final settings = ref.watch(settingsProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

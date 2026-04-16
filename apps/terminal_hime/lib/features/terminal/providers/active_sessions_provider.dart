@@ -45,7 +45,7 @@ class ActiveSessions extends _$ActiveSessions {
 
   /// Capture the current terminal screen as a thumbnail snapshot.
   void captureSnapshot(String sessionId) {
-    final screenState = ref.read(terminalNotifierProvider(sessionId));
+    final screenState = ref.read(terminalProvider(sessionId));
     if (screenState != null) {
       _updateSession(sessionId, screenState: screenState);
     }
@@ -54,7 +54,7 @@ class ActiveSessions extends _$ActiveSessions {
   /// Close and remove a session entirely.
   Future<void> closeSession(String sessionId) async {
     await ref.read(terminalSessionProvider(sessionId).notifier).closeSession();
-    ref.invalidate(terminalNotifierProvider(sessionId));
+    ref.invalidate(terminalProvider(sessionId));
     state = state.where((s) => s.sessionId != sessionId).toList();
   }
 

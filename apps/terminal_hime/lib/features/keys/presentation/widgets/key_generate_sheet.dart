@@ -141,7 +141,7 @@ class _KeyGenerateSheetState extends ConsumerState<KeyGenerateSheet> {
     setState(() => _generating = true);
     try {
       final key = await ref
-          .read(sshKeysNotifierProvider.notifier)
+          .read(sshKeysProvider.notifier)
           .generateEd25519(label: label);
       setState(() {
         _generatedPublicKey = key.publicKey;
